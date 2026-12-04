@@ -279,21 +279,6 @@ body.rz-playing #cinematicHeader{display:none!important}
 </style>
 </head>
 <body>
-<div id="rzProfileGate" role="dialog" aria-modal="true" aria-label="RobZone profil belépés">
- <div class="rzGateCard">
-  <div class="rzGateBrand"><div id="rzGateLogo" aria-hidden="true"></div><div><h1>RobZone</h1><p>Nézd, amit szeretsz – bármikor!</p></div></div>
-  <h2 class="rzGateTitle">Saját profilod</h2>
-  <p class="rzGateHint">Írd be a nevedet és a 4 jegyű PIN-kódodat. Új névvel új profilt hozhatsz létre.</p>
-  <div id="rzProfileCount" class="rzProfileCount" aria-live="polite">0 / 10 profil</div>
-  <form id="rzProfileForm" autocomplete="off">
-   <label class="rzGateField"><span>Felhasználónév</span><input id="rzProfileName" type="text" maxlength="24" autocomplete="off" placeholder="A neved" required></label>
-   <label class="rzGateField pin"><span>4 jegyű PIN-kód</span><input id="rzProfilePin" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" name="rz-profile-pin-code" aria-label="Négyjegyű profil PIN-kód" placeholder="••••" required></label>
-   <button id="rzProfileSubmit" type="submit">Belépés / új profil létrehozása</button>
-   <div id="rzProfileStatus" role="status" aria-live="polite"></div>
-  </form>
- </div>
-</div>
-
 <div class="app">
 
 <header id="cinematicHeader">
@@ -301,7 +286,7 @@ body.rz-playing #cinematicHeader{display:none!important}
  <nav id="mainNav" aria-label="Fő navigáció">
   <button class="active" data-view="home">Kezdőlap</button><button data-view="movies">Filmek</button><button data-view="series">Sorozatok</button><button data-view="favorites">Kedvencek</button>
  </nav>
- <div class="czHeaderActions"><button class="czAction" id="profileSwitchBtn" type="button" title="Profilváltás">Profil</button><div class="czSearchWrap"><input class="czSearch" id="catalogSearch" type="search" placeholder="Keresés a katalógusban…" aria-label="Keresés"><div id="catalogSearchSuggestions" class="czSearchSuggestions" role="listbox" aria-label="Keresési javaslatok"></div></div><button class="czAction primary hidden" id="sourceToggle" type="button" aria-hidden="true" tabindex="-1">＋ Lista</button></div>
+ <div class="czHeaderActions"><div class="czSearchWrap"><input class="czSearch" id="catalogSearch" type="search" placeholder="Keresés a katalógusban…" aria-label="Keresés"><div id="catalogSearchSuggestions" class="czSearchSuggestions" role="listbox" aria-label="Keresési javaslatok"></div></div><button class="czAction primary hidden" id="sourceToggle" type="button" aria-hidden="true" tabindex="-1">＋ Lista</button></div>
 </header>
 <section id="catalogScreen">
  <section class="czHero" id="catalogHero">
@@ -1135,7 +1120,7 @@ $('autoNextToggle').checked=!!playerSettings.autoNext;$('playbackTechSelect').va
 }
 function openDevPanel(){const modal=$('devPanelModal');if(!modal)return;const panel=$('sourcePanel');if(panel&&panel.parentElement!==$('devPanelContent')){$('devPanelContent').appendChild(panel);panel.classList.remove('hidden');}modal.classList.add('show');}
  function closeDevPanel(){$('devPanelModal')?.classList.remove('show');}
- $('closeDevPanel').addEventListener('click',closeDevPanel);$('devPanelModal').addEventListener('click',e=>{if(e.target===$('devPanelModal'))closeDevPanel();});$('saveFirebaseSource').addEventListener('click',saveFirebaseSource);$('profileSwitchBtn').addEventListener('click',switchCurrentProfile);
+ $('closeDevPanel').addEventListener('click',closeDevPanel);$('devPanelModal').addEventListener('click',e=>{if(e.target===$('devPanelModal'))closeDevPanel();});$('saveFirebaseSource').addEventListener('click',saveFirebaseSource);
  const devLogo=$('cinematicHeader')?.querySelector('.czLogo');if(devLogo){devLogo.setAttribute('title','RobZone · öt gyors kattintás a fejlesztői panelhez');devLogo.setAttribute('role','button');devLogo.setAttribute('tabindex','0');devLogo.addEventListener('click',()=>{devLogoClicks++;if(devLogoResetTimer)clearTimeout(devLogoResetTimer);devLogoResetTimer=setTimeout(()=>{devLogoClicks=0;},1800);if(devLogoClicks>=5){devLogoClicks=0;clearTimeout(devLogoResetTimer);openDevPanel();}});devLogo.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();devLogo.click();}});}
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&cloudLoaded){saveCloudStateNow();if(currentViewingActivity)saveViewingActivity(currentViewingActivity);updateCurrentProfileOnline();}});
  window.addEventListener('pagehide',()=>{if(currentViewingActivity)finishViewingActivity('Alkalmazás bezárása');if(cloudLoaded){saveCloudStateNow();updateCurrentProfileOnline();}});
