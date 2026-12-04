@@ -131,7 +131,7 @@ body.rz-playing #cinematicHeader{display:none!important}
 .rzWatermark{width:clamp(32px,3.7vw,50px);max-width:7vw;max-height:9%;opacity:.23;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;mix-blend-mode:normal;filter:drop-shadow(0 1px 4px #0008)}
 
 /* RobZone cloud profiles and private viewing dashboard */
-#rzProfileGate{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 20%,#193b60 0%,#0a1422 45%,#05070c 100%);opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}
+#rzProfileGate{display:none!important;position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 20%,#193b60 0%,#0a1422 45%,#05070c 100%);opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}
 #rzProfileGate.hidden{opacity:0;visibility:hidden;pointer-events:none}
 .rzGateCard{width:min(440px,100%);padding:34px 30px 28px;border:1px solid #ffffff20;border-radius:24px;background:linear-gradient(155deg,#13243aef,#0b111def);box-shadow:0 30px 100px #000b;text-align:center;animation:rzGateRise .75s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rzGateRise{0%{opacity:0;transform:translateY(22px) scale(.96)}100%{opacity:1;transform:translateY(0) scale(1)}}
@@ -147,7 +147,7 @@ body.rz-playing #cinematicHeader{display:none!important}
 .rzGateField input:focus{border-color:#59c3ff;box-shadow:0 0 0 3px #39aaff22}.rzGateField.pin input{text-align:center;letter-spacing:.55em;font-size:22px;font-weight:850;padding-left:22px}
 #rzProfileSubmit{width:100%;margin-top:12px;height:48px;border:0;border-radius:12px;background:linear-gradient(100deg,#248bd4,#6c55db);color:#fff;font-weight:850;box-shadow:0 10px 24px #2c83d544}
 #rzProfileStatus{min-height:20px;margin-top:12px;font-size:12px;color:#ffca85}#rzProfileStatus.ok{color:#72dfb7}#rzProfileStatus.bad{color:#ff8997}
-#profileSwitchBtn{white-space:nowrap;max-width:145px;overflow:hidden;text-overflow:ellipsis}
+#profileSwitchBtn{display:none!important;white-space:nowrap;max-width:145px;overflow:hidden;text-overflow:ellipsis}
 .czContinueRemove{position:absolute;left:7px;top:7px;width:29px;height:29px;border:1px solid #ffffff35;border-radius:50%;background:#090d15dd;color:#fff;font-size:18px;line-height:1;display:grid;place-items:center;z-index:4;box-shadow:0 3px 12px #0008}
 .czContinueRemove:hover{background:#a82d43;border-color:#ff8a9b}
 .rzAdminBox{margin:18px 0 5px;padding:15px;border:1px solid #34445a;border-radius:14px;background:#0b1522;color:#edf4fc}
@@ -242,6 +242,40 @@ body.rz-playing #cinematicHeader{display:none!important}
  .rzGateCard{margin:auto;max-height:none}
 }
 
+
+/* A profil PIN nem webes jelszó: szövegmezőként kezeljük, de vizuálisan maszkoljuk,
+   így a Chrome jelszókezelője nem ajánl fel mentett/jelszószivárgási párbeszédet ehhez a 4 számjegyhez. */
+#rzProfilePin{-webkit-text-security:disc;text-security:disc;letter-spacing:.32em;font-variant-numeric:tabular-nums}
+@media(max-width:700px){
+ .app{padding:10px;max-width:100%;overflow-x:hidden}
+ #cinematicHeader{gap:9px;flex-wrap:wrap;padding:8px 0}
+ #mainNav{max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ #mainNav button{flex:0 0 auto;white-space:nowrap}
+ .czHeaderActions{width:100%;display:flex;gap:8px;min-width:0}
+ .czSearchWrap{flex:1;min-width:0}
+ #legacyTvScreen.player-only{padding:6px 0 12px;min-width:0;width:100%;overflow-x:hidden}
+ #legacyTvScreen.player-only .layout{display:block;width:100%;max-width:100%;margin:0}
+ #legacyTvScreen.player-only .sidebar,#legacyTvScreen.player-only .epgPanel{display:none!important}
+ #legacyTvScreen.player-only .main{display:block;width:100%;min-width:0}
+ #legacyTvScreen.player-only .playerGrid{display:block;width:100%;min-width:0}
+ #legacyTvScreen.player-only .playerPanel{padding:8px;width:100%;min-width:0;border-radius:12px}
+ #legacyTvScreen.player-only .videoWrap{width:100%;height:auto;min-height:0;aspect-ratio:16/9;max-height:calc(100svh - 190px)}
+ #legacyTvScreen.player-only .videoWrap video{width:100%;height:100%;object-fit:contain}
+ #legacyTvScreen.player-only .playerBar{align-items:flex-start}
+ #legacyTvScreen.player-only .playerActions{width:100%}
+ #legacyTvScreen.player-only .rzControlPanel{position:relative;left:auto;right:auto;bottom:auto;margin-top:7px;width:100%;padding:7px}
+ #legacyTvScreen.player-only .rzControlRow{justify-content:flex-start;gap:7px}
+ #legacyTvScreen.player-only .rzControlGroup{gap:5px}
+ #legacyTvScreen.player-only .rzSelect{min-width:0;max-width:46vw}
+ #legacyTvScreen.player-only .rzSeekRow{grid-template-columns:38px minmax(0,1fr) 38px;gap:4px}
+ #legacyTvScreen.player-only .rzSeekRow input{min-width:0;width:100%;min-height:28px;touch-action:pan-y}
+ .footer{padding:14px 0 calc(18px + env(safe-area-inset-bottom))}
+}
+@media(max-width:390px){#legacyTvScreen.player-only .rzIconBtn{min-width:32px;height:34px}.rzControlPanel{font-size:12px}}
+
+/* RobZone streamlined developer setup: one shared cloud catalogue, no device-local sign-in. */
+#sourcePanel .cloudSlotsHead,#sourcePanel #cloudM3USlots,#sourcePanel #cloudM3UStatus,#sourcePanel #catalogTypeStats{display:none!important}
+#sourcePanel .tiny:not(#firebaseSourceStatus){display:none!important}
 </style>
 </head>
 <body>
@@ -253,7 +287,7 @@ body.rz-playing #cinematicHeader{display:none!important}
   <div id="rzProfileCount" class="rzProfileCount" aria-live="polite">0 / 10 profil</div>
   <form id="rzProfileForm" autocomplete="off">
    <label class="rzGateField"><span>Felhasználónév</span><input id="rzProfileName" type="text" maxlength="24" autocomplete="off" placeholder="A neved" required></label>
-   <label class="rzGateField pin"><span>4 jegyű PIN-kód</span><input id="rzProfilePin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" placeholder="••••" required></label>
+   <label class="rzGateField pin"><span>4 jegyű PIN-kód</span><input id="rzProfilePin" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" name="rz-profile-pin-code" aria-label="Négyjegyű profil PIN-kód" placeholder="••••" required></label>
    <button id="rzProfileSubmit" type="submit">Belépés / új profil létrehozása</button>
    <div id="rzProfileStatus" role="status" aria-live="polite"></div>
   </form>
@@ -283,13 +317,13 @@ body.rz-playing #cinematicHeader{display:none!important}
  <div class="topRight"><span class="chip" id="playlistState">Nincs betöltött lista</span><button class="btn ghost hidden" id="openSettings" type="button" aria-hidden="true" tabindex="-1">⚙ Beállítások</button></div>
 </header>
 <section class="panel setup hidden" id="sourcePanel">
-  <div class="sectionHead"><h2>RobZone · Forrásbeállítások</h2><small>Öt prioritásos M3U-forrás · Firebase-felhőben tárolva</small></div>
+  <div class="sectionHead"><h2>RobZone · Forrásbeállítások</h2><small>M3U · EPG · időzóna · Firebase-felhő</small></div>
   <div class="setupGrid" style="grid-template-columns:1.6fr 1.2fr 1fr;align-items:end">
-   <div class="field"><label>M3U PLAYLIST URL (OPCIONÁLIS ELSŐDLEGES)</label><input id="m3uUrl" type="url" placeholder="http(s)://…" autocomplete="off" spellcheck="false"></div>
+   <div class="field"><label>M3U PLAYLIST URL</label><input id="m3uUrl" type="url" placeholder="http(s)://…" autocomplete="off" spellcheck="false"></div>
    <div class="field"><label>EPG / XMLTV URL</label><input id="epgUrl" type="url" placeholder="Automatikus vagy saját XMLTV-link" autocomplete="off" spellcheck="false"></div>
    <div class="field"><label>IDŐZÓNA</label><select id="catchTimezone"><option value="Europe/Budapest">Europe/Budapest</option><option value="UTC">UTC</option><option value="local">Eszköz helyi ideje</option></select></div>
   </div>
-  <div class="subline"><button class="btn good" id="saveFirebaseSource" type="button">☁ M3U-link mentése és használata</button><span class="tiny">A fájlos listák sorrendjét az alábbi öt hely határozza meg.</span></div>
+  <div class="subline"><button class="btn good" id="saveFirebaseSource" type="button">☁ Felhőbe mentés és betöltés</button></div>
   <div class="cloudSlotsHead"><b>Felhőben tárolt M3U-listák</b><span class="tiny">1. az elsődleges, 2–5. tartalék. Elsődleges hiba után 3,5 mp várakozással, sorban próbálkozik.</span></div>
   <div id="cloudM3USlots" class="cloudM3USlots" aria-live="polite"></div>
   <div class="tiny" id="cloudM3UStatus" style="margin-top:8px" aria-live="polite">Még nincs M3U-fájl feltöltve a felhőbe.</div>
@@ -312,7 +346,7 @@ body.rz-playing #cinematicHeader{display:none!important}
     <div class="rzControlPanel" id="rzControlPanel">
      <div class="rzSeekRow"><span id="currentTimeLabel">00:00</span><input id="seekBar" type="range" min="0" max="1000" value="0" step="1" aria-label="Lejátszási pozíció"><span id="durationLabel">00:00</span></div>
      <div class="rzControlRow"><div class="rzControlGroup"><button class="rzIconBtn primary" id="controlPlay" type="button" title="Lejátszás / szünet">▶</button><button class="rzIconBtn" id="seekBack" type="button" title="10 másodperc vissza">↶ 10</button><button class="rzIconBtn" id="seekForward" type="button" title="10 másodperc előre">10 ↷</button><button class="rzIconBtn" id="playerNextEpisode" type="button" title="Következő epizód" disabled>⏭</button></div>
-      <div class="rzControlGroup"><button class="rzIconBtn" id="muteToggle" type="button" title="Hang némítása / bekapcsolása">🔊</button><select id="audioTrackSelect" class="rzSelect hidden" aria-label="Hangcsatorna" title="Hangcsatorna"></select><select id="playbackTechSelect" class="rzSelect" aria-label="Lejátszómotor" title="Lejátszómotor"><option value="auto">Automatikus</option><option value="native">Natív böngésző</option><option value="hlsjs">HLS.js</option><option value="mpegts">MPEG-TS</option></select><input id="volumeSlider" class="rzVolume" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Hangerő"><select id="speedSelect" class="rzSelect" aria-label="Lejátszási sebesség"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option></select><label class="rzAutoNext"><input id="autoNextToggle" type="checkbox" checked> Automatikus következő rész</label><button class="rzIconBtn" id="pipToggle" type="button" title="Kép a képben">▣</button><button class="rzIconBtn" id="fullscreenToggle" type="button" title="Teljes képernyő">⛶</button></div></div>
+      <div class="rzControlGroup"><button class="rzIconBtn" id="muteToggle" type="button" title="Hang némítása / bekapcsolása">🔊</button><select id="audioTrackSelect" class="rzSelect hidden" aria-label="Hangcsatorna" title="Hangcsatorna"></select><select id="playbackTechSelect" class="rzSelect" aria-label="Lejátszómotor" title="Lejátszómotor"><option value="auto">Automatikus</option><option value="native">Natív böngésző</option><option value="hlsjs">HLS.js</option><option value="mpegts">MPEG-TS</option><option value="oracleaac">Oracle AAC kompatibilitási mód</option></select><input id="volumeSlider" class="rzVolume" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Hangerő"><select id="speedSelect" class="rzSelect" aria-label="Lejátszási sebesség"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option></select><label class="rzAutoNext"><input id="autoNextToggle" type="checkbox" checked> Automatikus következő rész</label><button class="rzIconBtn" id="pipToggle" type="button" title="Kép a képben">▣</button><button class="rzIconBtn" id="fullscreenToggle" type="button" title="Teljes képernyő">⛶</button></div></div>
     </div>
     </div>
     <div class="playerBar"><div><div class="nowTitle" id="playerTitle">Nincs lejátszás</div><div class="nowSub" id="playerSub">A kiválasztott csatorna műsorai itt jelennek meg.</div></div><div class="playerActions"><button class="btn ghost" id="playLive" disabled>● Élő adás</button><button class="btn ghost" id="stopPlayback" disabled>■ Leállítás</button></div></div>
@@ -375,11 +409,13 @@ let heroRotationItems=[],heroRotationIndex=0,heroRotationTimer=null;
 let catalogContinueHidden=[];
 let currentProfile=null,profileRecords=[],currentViewingActivity=null,pendingViewingInfo=null,activityLastSavedAt=0,activityLastVideoTime=0,profileGateBusy=false;
 const RZ_MAX_PROFILES=10;
+const RZ_AUDIO_GATEWAY='https://robzone-audio-compat.tkpflix.workers.dev';
+let audioAccessToken='',audioAuthPromise=Promise.resolve(false),oracleAudioReady=false,activeOracleAudioSession=null,oracleAudioTracks=[];
 
 function loadCatalogFavorites(){return {movies:[],series:[]};}
 function loadCatalogProgress(){return {}; }
 function loadCatalogWatched(){return {}; }
-function loadPlayerSettings(){return {autoNext:true,volume:0.85,muted:false,speed:1};}
+function loadPlayerSettings(){return {autoNext:true,volume:0.85,muted:false,speed:1,techMode:'auto'};}
 function savePlayerSettings(){queueCloudSave();}
 function episodeMediaKey(ch){return 'episode:'+(String(ch?.streamId||extractStreamId(ch?.url||'')||ch?.id||normalizeChannelKey(ch?.url||ch?.displayName||ch?.name||'episode')));}
 function programmeMediaKey(ch,p){return 'programme:'+(ch?.id||ch?.streamId||normalizeChannelKey(ch?.displayName||ch?.name||'channel'))+':'+String(p?.start||0);}
@@ -412,7 +448,8 @@ function makeCatalog(){
    item.episodes.push({...ch,_season:si.season,_episode:si.episode});
   }
   const allShows=[...by.values()],shows=[];
-  catalogSuppressedOnePart=onePartMovieEntries.length;
+  catalogSuppressedOnePart=0;
+  catalogMovies=onePartMovieEntries.map(ch=>({...ch,type:'movie',_catalogKey:mediaKey(ch,'movie'),_searchText:catalogSearchText([ch.displayName||ch.name,ch.group,ch.description])}));
   for(const show of allShows){
    // Ugyanazon epizód duplikált szolgáltatói példánya nem számít két külön epizódnak.
    const unique=new Map();
@@ -428,7 +465,6 @@ function makeCatalog(){
   }
   // Minden egyetlen bejegyzésből álló film vagy sorozat rejtve marad.
   // A több epizóddal rendelkező sorozatok összes különböző epizódját megtartjuk.
-  catalogMovies=[];
   catalogSeries=shows;
   heroRotationItems=[...catalogMovies,...catalogSeries].filter(x=>safeImageUrl(x.logo));
   if(!heroRotationItems.length)heroRotationItems=[...catalogMovies,...catalogSeries];
@@ -517,23 +553,23 @@ function renderCatalog(){
  const search=rawSearch.length>=3?normalizeChannelKey(rawSearch):'';
  const match=item=>!search||String(item._searchText||'').includes(search);
  const movies=catalogMovies.filter(match),series=catalogSeries.filter(match);
- $('catalogCount').textContent=catalogMovies.length+' film · '+catalogSeries.length+' sorozat · '+catalogSuppressedOnePart+' egy részes elem elrejtve';
- $('catalogStats').textContent=catalogMovies.length+' film · '+catalogSeries.length+' sorozat · '+catalogSuppressedOnePart+' egy részes elem elrejtve';
+ $('catalogCount').textContent=catalogMovies.length+' film · '+catalogSeries.length+' sorozat';
+ $('catalogStats').textContent=catalogMovies.length+' film · '+catalogSeries.length+' sorozat';
  const parent=$('catalogContent');parent.replaceChildren();
  const featured=heroRotationItems.length?heroRotationItems[heroRotationIndex%heroRotationItems.length]:null;
  if(featured)paintFeaturedHero(featured);else{$('heroTitle').textContent='A saját filmes világod';$('heroDescription').textContent='Töltsd be a szolgáltatód M3U-listáját. A filmek és sorozatok poszterei automatikusan megjelennek, ha a lista tartalmazza őket.';$('heroPoster').removeAttribute('src');$('heroPoster').style.visibility='hidden';$('heroBackdrop').style.backgroundImage='none';$('heroPlay').disabled=true;$('heroMore').disabled=true;}
  startHeroRotation();
  let pageTitle='Fedezd fel a katalógust',pageSub='Filmek, sorozatok és kedvencek egy helyen';
- if(catalogView==='movies'){pageTitle='Filmek';pageSub='Az egy részből álló tételek el vannak rejtve';}
+ if(catalogView==='movies'){pageTitle='Filmek';pageSub='A teljes filmkatalógus';}
  if(catalogView==='series'){pageTitle='Sorozatok';pageSub='Csak legalább két különböző epizóddal rendelkező sorozatok';}
  if(catalogView==='favorites'){pageTitle='Kedvencek';pageSub='Elmentett filmek és teljes sorozatok';}
  if(search){pageTitle='Keresési eredmények';pageSub='Találatok erre: '+rawSearch;}
  $('catalogPageTitle').textContent=pageTitle;$('catalogPageSub').textContent=pageSub;
- if(!catalogMovies.length&&!catalogSeries.length){const empty=document.createElement('div');empty.className='czEmpty';empty.innerHTML='<strong>Jelenleg nincs megjeleníthető több részes tartalom</strong>Az egy részből álló elemek rejtve vannak. A legalább két különböző epizóddal rendelkező sorozatok jelennek meg.';parent.appendChild(empty);return;}
+ if(!catalogMovies.length&&!catalogSeries.length){const empty=document.createElement('div');empty.className='czEmpty';empty.innerHTML='<strong>Jelenleg nincs megjeleníthető film vagy sorozat</strong>Ellenőrizd az M3U-forrást a rejtett fejlesztői panelen.';parent.appendChild(empty);return;}
  if(search){const results=[...movies,...series];if(results.length)appendCatalogGrid(parent,results);else parent.innerHTML='<div class="czEmpty">Nincs a keresésnek megfelelő műsor.</div>';return;}
  if(catalogView==='movies'){
   if(movies.length)appendCatalogGrid(parent,movies);
-  else parent.innerHTML='<div class="czEmpty"><strong>Az egy részből álló tételek el vannak rejtve.</strong>A Filmek fül csak több részből álló tartalmat mutat. Az egyetlen fájlból álló filmek és online csatornabejegyzések nem jelennek meg; a több epizódos sorozatok megmaradnak a Sorozatok fülön.</div>';
+  else parent.innerHTML='<div class="czEmpty"><strong>Még nincs megjeleníthető film.</strong>Az M3U-listában nem találtam filmként azonosítható VOD-elemet.</div>';
  }else if(catalogView==='series'){
   if(series.length)appendCatalogGrid(parent,series);else parent.innerHTML='<div class="czEmpty">Nincs a keresésnek megfelelő sorozat.</div>';
  }else if(catalogView==='favorites'){
@@ -631,7 +667,58 @@ function profileNameKey(name){return normalizeChannelKey(String(name||'').trim()
 async function profilePinHash(pin,salt,iterations=150000){if(!crypto?.subtle||!window.TextEncoder)throw new Error('A böngésző biztonságos PIN-kód titkosítást nem támogat. Friss Chrome/Edge használata javasolt.');const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pin)),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(String(salt)),iterations:Number(iterations)||150000,hash:'SHA-256'},material,256);return Array.from(new Uint8Array(bits),x=>x.toString(16).padStart(2,'0')).join('');}
 function setProfileGateStatus(message,kind=''){const el=$('rzProfileStatus');if(el){el.textContent=message;el.className=kind;}}
 function initProfileGateLogo(){const target=$('rzGateLogo'),source=$('cinematicHeader')?.querySelector('.czLogo img');if(target&&source&&!target.firstChild){const img=source.cloneNode(true);img.removeAttribute('id');img.alt='RobZone';target.appendChild(img);}}
-function showProfileGate(initialProfiles,legacyState=null){
+async function initializeOracleAudioForProfile(profile,pin){
+ audioAccessToken='';oracleAudioReady=false;oracleAudioTracks=[];activeOracleAudioSession=null;
+ try{
+  const authRes=await fetch(RZ_AUDIO_GATEWAY+'/auth',{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({profileId:profile.id,pin:String(pin)})});
+  const authData=await authRes.json().catch(()=>({}));if(!authRes.ok||!authData.ticket)throw new Error(authData.error||('HTTP '+authRes.status));
+  audioAccessToken=String(authData.ticket);
+  const healthRes=await fetch(RZ_AUDIO_GATEWAY+'/health',{method:'GET',mode:'cors',credentials:'omit',cache:'no-store'});
+  const health=await healthRes.json().catch(()=>({}));oracleAudioReady=!!(healthRes.ok&&health.ok===true&&health.oracle&&health.oracle.ok===true);
+  if(!oracleAudioReady)console.info('[RobZone] Az Oracle hangkompatibilitási szolgáltatás még nem érhető el; közvetlen lejátszás marad.');
+  return oracleAudioReady;
+ }catch(e){audioAccessToken='';oracleAudioReady=false;console.info('[RobZone] Oracle AAC mód most nem elérhető:',e&&e.message||e);return false;}
+}
+async function stopOracleAudioSession(){
+ const active=activeOracleAudioSession;activeOracleAudioSession=null;oracleAudioTracks=[];resetAudioTrackSelect();
+ if(!active||!active.id||!active.ticket)return;
+ try{await fetch(RZ_AUDIO_GATEWAY+'/stop/'+encodeURIComponent(active.id),{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',headers:{'Authorization':'Bearer '+active.ticket}});}catch(e){}
+}
+function renderOracleAudioTracks(tracks,selectedIndex){
+ const select=$('audioTrackSelect');if(!select)return;oracleAudioTracks=Array.isArray(tracks)?tracks:[];select.replaceChildren();
+ oracleAudioTracks.forEach((track,i)=>{const option=document.createElement('option');option.value=String(track.index);const bits=[track.language||'Ismeretlen nyelv',track.title||track.codec||'Hang',track.channels?track.channels+' csatorna':'',track.codec||''].filter(Boolean);option.textContent=bits.join(' · ');select.appendChild(option);});
+ if(Number.isFinite(Number(selectedIndex)))select.value=String(selectedIndex);
+ select.classList.toggle('hidden',oracleAudioTracks.length<2);
+}
+async function prepareOracleAudio(originalUrl,title,mode,context,techChoice){
+ const force=techChoice==='oracleaac'||!!context.__forceOracle||Number.isInteger(context.__oracleAudioTrack);
+ if(!force&&techChoice!=='auto')return null;
+ if(!audioAccessToken){await Promise.race([audioAuthPromise,new Promise(resolve=>setTimeout(resolve,1500))]);}
+ if(!audioAccessToken)return null;
+ const headers={'Content-Type':'application/json','Authorization':'Bearer '+audioAccessToken};
+ const request=(path,body,timeout)=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);return fetch(RZ_AUDIO_GATEWAY+path,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',headers,body:JSON.stringify(body),signal:controller.signal}).finally(()=>clearTimeout(timer));};
+ const probeRes=await request('/probe',{url:originalUrl,title,mode:mode==='Élő adás'?'live':'vod'},9000);const probe=await probeRes.json().catch(()=>({}));if(!probeRes.ok||!probe.ok)throw new Error(probe.error||('Hangvizsgálat HTTP '+probeRes.status));
+ if(!force&&!probe.needsTranscode)return {direct:true,probe};
+ const sessionRes=await request('/session',{url:originalUrl,title,mode:mode==='Élő adás'?'live':'vod',audioTrack:Number.isInteger(context.__oracleAudioTrack)?context.__oracleAudioTrack:null,forceTranscode:techChoice==='oracleaac'},25000);
+ const session=await sessionRes.json().catch(()=>({}));if(!sessionRes.ok||!session.ok||!session.playlistUrl||!session.playbackTicket)throw new Error(session.error||('Átalakítási munkamenet HTTP '+sessionRes.status));
+ activeOracleAudioSession={id:session.sessionId,ticket:session.playbackTicket};renderOracleAudioTracks(session.tracks||probe.tracks,session.selectedAudioIndex);
+ const from=String(session.originalAudioCodec||probe.audioCodec||'ismeretlen'),to=String(session.outputAudioCodec||'aac');
+ setPlayerStatus(session.audioTranscoded?'Oracle hangkompatibilitás: '+from+' → '+to.toUpperCase()+' · a videó változatlanul továbbítva.':'Oracle médiaútvonal aktív · a hangsáv kompatibilis, nincs újrakódolás.','ok');
+ return {url:session.playlistUrl,session,probe};
+}
+function showProfileGate(_initialProfiles,legacyState=null){
+ const priorId=String(legacyState&&legacyState.ownerProfileId||'');
+ const profileId=/^[a-f0-9]{32}$/.test(priorId)?priorId:'shared';
+ currentProfile={id:profileId,name:'RobZone'};
+ profileRecords=[];profileGateBusy=false;
+ audioAccessToken='';audioAuthPromise=Promise.resolve(false);oracleAudioReady=false;
+ currentViewingActivity=null;pendingViewingInfo=null;
+ const gate=$('rzProfileGate');if(gate)gate.classList.add('hidden');
+ const switchButton=$('profileSwitchBtn');if(switchButton){switchButton.hidden=true;switchButton.setAttribute('aria-hidden','true');}
+ return {profile:currentProfile,state:legacyState||null,isNew:false};
+}
+
+async function switchCurrentProfile()
  profileRecords=normalizeProfiles(initialProfiles);profileGateBusy=false;const gate=$('rzProfileGate');gate.classList.remove('hidden');initProfileGateLogo();$('rzProfileName').value='';$('rzProfilePin').value='';$('rzProfileSubmit').disabled=false;
  const count=$('rzProfileCount');if(count)count.textContent=profileRecords.length+' / '+RZ_MAX_PROFILES+' profil használatban';
  setProfileGateStatus('A profiladatok külön-külön, saját felhőútvonalon tárolódnak.');
@@ -649,6 +736,7 @@ function showProfileGate(initialProfiles,legacyState=null){
     const onlineAt=new Date().toISOString();
     profile=await mutateProfileRegistry(records=>{const idx=records.findIndex(p=>p.id===profile.id);if(idx<0)throw new Error('A profil időközben törlődött. Frissítsd az oldalt.');const next=records.slice();const updated=Object.assign({},next[idx],{lastOnlineAt:onlineAt,lastProfileUpdate:onlineAt});next[idx]=updated;return {records:next,result:updated};});
     currentProfile=profile;
+    audioAuthPromise=initializeOracleAudioForProfile(profile,pin);
     let profileState=await firebaseJson('profileData/'+profile.id+'/state');
     if(!profileState&&isNew&&profileRecords.length===1&&legacyState&&typeof legacyState==='object'){profileState=Object.assign({},legacyState,{ownerProfileId:profile.id});await firebaseJsonRetry('profileData/'+profile.id+'/state','PUT',profileState);}
     currentViewingActivity=null;pendingViewingInfo=null;
@@ -668,20 +756,20 @@ async function switchCurrentProfile(){
   if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}
   await saveCloudStateNow();
   await cloudSaveQueue;
-  cloudLoaded=false;
+  cloudLoaded=false;audioAccessToken='';oracleAudioReady=false;await stopOracleAudioSession();
   const records=normalizeProfiles(await firebaseJsonRetry('profiles'));
   const result=await showProfileGate(records,null);
   applyCloudState(result.state||{},result.profile.id);cloudLoaded=true;renderCatalog();
   $('autoNextToggle').checked=!!playerSettings.autoNext;$('video').volume=Math.max(0,Math.min(1,Number(playerSettings.volume)||.85));$('video').muted=!!playerSettings.muted;$('video').playbackRate=Number(playerSettings.speed)||1;$('playbackTechSelect').value=playerSettings.techMode||'auto';updatePlayerControls();
  }catch(e){cloudLoaded=true;setPlayerStatus('Profilváltási hiba: '+e.message,'warn');}
 }
-async function updateCurrentProfileOnline(){if(!currentProfile||!cloudLoaded)return;const id=currentProfile.id,onlineAt=new Date().toISOString();try{const updated=await mutateProfileRegistry(records=>{const idx=records.findIndex(p=>p.id===id);if(idx<0)throw new Error('A profil már nem található.');const next=records.slice(),profile=Object.assign({},next[idx],{lastOnlineAt:onlineAt,lastProfileUpdate:onlineAt});next[idx]=profile;return {records:next,result:profile};});if(currentProfile&&currentProfile.id===id)currentProfile=updated;}catch(e){setPlayerStatus('A profil online idejének mentése nem sikerült: '+e.message,'warn');}}
+async function updateCurrentProfileOnline(){}
 
 function activityEventPath(profileId,eventId){if(!profilePathSafe(profileId)||!/^[a-f0-9]{32}$/.test(String(eventId||'')))throw new Error('Hibás megtekintési napló azonosító.');return 'profileActivity/'+profileId+'/'+eventId;}
-async function saveViewingActivity(record){if(!record||!currentProfile)return;try{await firebaseJson(activityEventPath(record.profileId,record.id),'PUT',record);}catch(e){setPlayerStatus('Megtekintési napló mentése nem sikerült: '+e.message,'warn');}}
-function beginViewingActivity(){if(currentViewingActivity||!pendingViewingInfo||!currentProfile||!cloudLoaded)return;const id=randomHex(16),now=new Date().toISOString();currentViewingActivity={id,profileId:currentProfile.id,title:pendingViewingInfo.title,mode:pendingViewingInfo.mode,mediaKey:pendingViewingInfo.mediaKey||'',startedAt:now,endedAt:null,watchedSeconds:0,lastPositionSeconds:Number($('video')?.currentTime)||0,endReason:'',_lastVideoTime:Number($('video')?.currentTime)||0};activityLastSavedAt=Date.now();pendingViewingInfo=null;saveViewingActivity(currentViewingActivity);}
-function updateViewingActivity(){if(!currentViewingActivity||!currentProfile)return;const v=$('video'),now=Date.now(),pos=Number(v?.currentTime)||0;if(!v?.paused&&Number.isFinite(pos)){const delta=pos-(Number(currentViewingActivity._lastVideoTime)||pos);if(delta>0&&delta<15)currentViewingActivity.watchedSeconds+=delta;}currentViewingActivity._lastVideoTime=pos;currentViewingActivity.lastPositionSeconds=pos;if(now-activityLastSavedAt>120000){activityLastSavedAt=now;saveViewingActivity(currentViewingActivity);}}
-async function finishViewingActivity(reason='Lejátszás vége'){const rec=currentViewingActivity;if(!rec)return;updateViewingActivity();rec.endedAt=new Date().toISOString();rec.endReason=reason;delete rec._lastVideoTime;currentViewingActivity=null;pendingViewingInfo=null;await saveViewingActivity(rec);}
+async function saveViewingActivity(){}
+function beginViewingActivity(){pendingViewingInfo=null;}
+function updateViewingActivity(){}
+async function finishViewingActivity(){currentViewingActivity=null;pendingViewingInfo=null;}
 function formatActivityDuration(seconds){const n=Math.max(0,Math.floor(Number(seconds)||0));if(n<60)return n+' mp';return Math.floor(n/60)+' perc '+(n%60)+' mp';}
 function ensureProfileAdminUI(){let box=$('rzProfileAdmin');if(box)return box;box=document.createElement('section');box.id='rzProfileAdmin';box.className='rzAdminBox';box.innerHTML='<h3>Profilok és megtekintési naplók · legfeljebb 10 profil</h3><p class="rzAdminNote">A listában a profil neve, utolsó online ideje és megtekintési előzményei láthatók. A 4 jegyű PIN-kódot a felület nem jeleníti meg, csak ellenőrző hash tárolódik. Fontos: az öt gyors kattintás csak rejtett felület, nem valódi jogosultságvédelem; a Firebase biztonsági szabályait külön kell beállítani.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button type="button" class="btn ghost" id="rzAdminReloadProfiles">Profilok frissítése</button><span class="tiny" id="rzAdminStatus">Nincs betöltve.</span></div><div id="rzAdminProfiles"></div><div id="rzAdminHistory"></div>';
  $('devPanelContent').appendChild(box);$('rzAdminReloadProfiles').addEventListener('click',loadAdminProfiles);return box;}
@@ -815,6 +903,7 @@ function attemptVideoPlay(token){const v=$('video');if(token!==state.playToken)r
 
 function resetAudioTrackSelect(){const select=$('audioTrackSelect');if(!select)return;select.replaceChildren();select.classList.add('hidden');}
 function refreshHlsAudioTracks(){
+ if(activeOracleAudioSession&&oracleAudioTracks.length){renderOracleAudioTracks(oracleAudioTracks,$('audioTrackSelect')?.value);return;}
  const select=$('audioTrackSelect'),player=state.player;if(!select||!player||!Array.isArray(player.audioTracks))return;
  const tracks=player.audioTracks;select.replaceChildren();
  if(!tracks.length){select.classList.add('hidden');return;}
@@ -827,7 +916,9 @@ function refreshAllAudioTracks(){if(state.player&&Array.isArray(state.player.aud
 function selectAudioTrack(index){const i=Number(index),v=$('video');if(!Number.isInteger(i)||i<0)return;if(state.player&&Array.isArray(state.player.audioTracks)){state.player.audioTrack=i;return;}const tracks=v.audioTracks;if(tracks&&i<tracks.length){for(let n=0;n<tracks.length;n++)tracks[n].enabled=n===i;setPlayerStatus('A kiválasztott hangsáv: '+$('audioTrackSelect').options[i].textContent,'ok');}}
 
 async function playStream(url,title,mode,context={}){
+  const originalStreamUrl=url;
   if(playbackFailTimer){clearTimeout(playbackFailTimer);playbackFailTimer=null;}
+  await stopOracleAudioSession();
   if(!context.__backupAttempt&&!context.__techRetry){finishViewingActivity('Másik tartalom indult');pendingViewingInfo={title,mode,mediaKey:context.mediaKey||''};}
   const token=++state.playToken;const playingChannel=context.channel||state.channels.find(ch=>ch.url===url)||null;
   state.lastStreamRequest={url,title,mode,context:Object.assign({},context),token,fallbackTried:!!context.__backupExhausted};
@@ -838,13 +929,18 @@ async function playStream(url,title,mode,context={}){
   state.playbackMode=mode;$('playbackMode').textContent=mode;$('playerTitle').textContent=title;$('playerMiniTitle').textContent=title;$('playerSub').textContent=mode+' · '+new Date().toLocaleString('hu-HU');state.playbackUrl=url;$('stopPlayback').disabled=false;$('playerNextEpisode').disabled=!(state.currentQueue.length&&state.currentQueueIndex>=0&&state.currentQueueIndex<state.currentQueue.length-1);
   setPlayerStatus('Adatfolyam előkészítése…');showPlayerStartOverlay('Betöltés…');updatePlayerControls();const v=$('video');
   try{
+    const techChoice=playerSettings.techMode||'auto';
+    if(!context.__noOracle&&(techChoice==='auto'||techChoice==='oracleaac')){
+      try{const oracle=await prepareOracleAudio(originalStreamUrl,title,mode,context,techChoice);if(token!==state.playToken)return;if(oracle&&!oracle.direct){url=oracle.url;state.playbackUrl=url;context=Object.assign({},context,{__oracleActive:true});state.lastStreamRequest.context=Object.assign({},state.lastStreamRequest.context,{__oracleActive:true});}else if(oracle&&oracle.direct){setPlayerStatus('A hangsáv kompatibilis ('+String(oracle.probe.audioCodec||'AAC').toUpperCase()+'); közvetlen lejátszás.','ok');}}
+      catch(oracleError){await stopOracleAudioSession();setPlayerStatus('Az Oracle hangátalakítás nem érhető el ('+oracleError.message+'). Közvetlen lejátszásra váltok.','warn');url=originalStreamUrl;state.playbackUrl=url;}
+    }
     const parsedUrl=new URL(url,location.href),path=parsedUrl.pathname.toLowerCase(),query=parsedUrl.search.toLowerCase();
     const ext=(path.match(/\.([a-z0-9]+)$/i)||[])[1]||'';
     const outputFormat=String(parsedUrl.searchParams.get('output')||parsedUrl.searchParams.get('format')||parsedUrl.searchParams.get('container')||'').toLowerCase();
     const likelyHls=ext==='m3u8'||/\.m3u8(?:$|[?&#])/i.test(url)||/(?:format|type|output)=(?:hls|m3u8)(?:&|$)/i.test(query)||['hls','m3u8'].includes(outputFormat);
     const likelyTs=ext==='ts'||/\.mp2t/i.test(url)||/(?:output|format|container)=(?:ts|mpegts|mpeg-ts)(?:&|$)/i.test(query)||['ts','mpegts','mpeg-ts'].includes(outputFormat)||(/\/live\//i.test(path)&&!['mp4','m4v','webm','mkv'].includes(ext));
     const xtreamVodPath=/\/(?:movie|movies|series)\//i.test(path);
-    const techChoice=playerSettings.techMode||'auto';const forceNative=techChoice==='native',forceHls=techChoice==='hlsjs',forceTs=techChoice==='mpegts';const adaptiveUnknown=!likelyHls&&!likelyTs&&!xtreamVodPath&&(!ext||ext==='php'||ext==='asp'||ext==='aspx')&&mode!=='Élő adás';
+    const effectiveTechChoice=playerSettings.techMode||'auto';const forceNative=effectiveTechChoice==='native',forceHls=effectiveTechChoice==='hlsjs',forceTs=effectiveTechChoice==='mpegts';const adaptiveUnknown=!likelyHls&&!likelyTs&&!xtreamVodPath&&(!ext||ext==='php'||ext==='asp'||ext==='aspx')&&mode!=='Élő adás';
     if(forceNative){v.src=url;v.load();attemptVideoPlay(token);}
     else if(forceTs){
       await loadScript('https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js');if(token!==state.playToken)return;if(!window.mpegts||!mpegts.isSupported())throw new Error('A böngésző nem támogatja az MPEG-TS MSE lejátszást. Válassz Automatikus vagy Natív módot.');state.player=mpegts.createPlayer({type:'mpegts',isLive:mode==='Élő adás',url},{enableWorker:true,lazyLoad:true,lazyLoadMaxDuration:20,stashInitialSize:128*1024});state.player.attachMediaElement(v);state.player.load();state.playerLib='mpegts.js';attemptVideoPlay(token);
@@ -854,12 +950,14 @@ async function playStream(url,title,mode,context={}){
       else{
         await loadScript('https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js');if(token!==state.playToken)return;
         if(!window.Hls||!Hls.isSupported()){if(likelyHls)throw new Error('Ez a böngésző nem támogatja a HLS/MSE lejátszást.');v.src=url;v.load();attemptVideoPlay(token);return;}
-        const hls=new Hls({enableWorker:true,lowLatencyMode:false,backBufferLength:30,capLevelToPlayerSize:true});state.player=hls;state.playerLib='hls.js';let nativeFallback=false,recovered=false;
+        const hls=new Hls({enableWorker:true,lowLatencyMode:false,backBufferLength:30,capLevelToPlayerSize:true,enableSoftwareAES:true});state.player=hls;state.playerLib='hls.js';let nativeFallback=false,recovered=false,tsFallback=false;
+        const tryMpegTsFallback=async()=>{if(tsFallback||token!==state.playToken)return false;tsFallback=true;try{hls.destroy();}catch(err){}if(state.player===hls)state.player=null;state.playerLib='';v.removeAttribute('src');v.load();setPlayerStatus('A forrás nem HLS-ként értelmezhető. MPEG-TS kompatibilitási próbát indítok…','warn');await loadScript('https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js');if(token!==state.playToken)return true;if(!window.mpegts||!mpegts.isSupported())throw new Error('Az MPEG-TS lejátszás nem támogatott ebben a böngészőben.');const ts=mpegts.createPlayer({type:'mpegts',isLive:mode==='Élő adás',url},{enableWorker:true,lazyLoad:true,lazyLoadMaxDuration:20,stashInitialSize:256*1024});state.player=ts;state.playerLib='mpegts.js';ts.attachMediaElement(v);ts.load();attemptVideoPlay(token);return true;};
         hls.on(Hls.Events.MEDIA_ATTACHED,()=>{if(token===state.playToken)hls.loadSource(url);});
         hls.on(Hls.Events.MANIFEST_PARSED,()=>{if(token!==state.playToken)return;refreshHlsAudioTracks();attemptVideoPlay(token);});
         if(Hls.Events.AUDIO_TRACKS_UPDATED)hls.on(Hls.Events.AUDIO_TRACKS_UPDATED,()=>{if(token===state.playToken)refreshHlsAudioTracks();});
-        hls.on(Hls.Events.ERROR,(e,d)=>{if(!d.fatal||token!==state.playToken)return;setPlayerStatus('Adaptív adatfolyam hiba: '+(d.details||d.type)+' · tartalék módszer előkészítése…','warn');
+        hls.on(Hls.Events.ERROR,(e,d)=>{if(!d.fatal||token!==state.playToken)return;setPlayerStatus('Adaptív adatfolyam hiba: '+(d.details||d.type)+' · tartalék módszer előkészítése…','warn');if(context.__oracleActive&&!context.__oracleDirectRetry){const retryContext=Object.assign({},state.lastStreamRequest?.context||context,{__noOracle:true,__oracleDirectRetry:true,__techRetry:true});stopOracleAudioSession().finally(()=>{if(token===state.playToken)playStream(originalStreamUrl,title,mode,retryContext);});return;}
           if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!recovered){recovered=true;try{hls.recoverMediaError();return;}catch(err){}}
+          if(adaptiveUnknown&&!tsFallback){tryMpegTsFallback().catch(err=>{setPlayerStatus('A HLS és az MPEG-TS próba sem sikerült: '+err.message,'bad');schedulePlaybackBackup('nem támogatott adatfolyam',RZ_FAILOVER_WAIT_MS);});return;}
           if(adaptiveUnknown&&!nativeFallback){nativeFallback=true;try{hls.destroy();}catch(err){}if(state.player===hls)state.player=null;state.playerLib='native-fallback';v.removeAttribute('src');v.src=url;v.load();attemptVideoPlay(token);return;}
           schedulePlaybackBackup('HLS-adatfolyam hiba',RZ_FAILOVER_WAIT_MS);
         });
@@ -871,7 +969,7 @@ async function playStream(url,title,mode,context={}){
       state.player=mpegts.createPlayer({type:'mpegts',isLive:mode==='Élő adás',url},{enableWorker:true,lazyLoad:true,lazyLoadMaxDuration:20,stashInitialSize:128*1024});
       state.player.attachMediaElement(v);state.player.load();state.playerLib='mpegts.js';attemptVideoPlay(token);
     }else{v.src=url;v.load();attemptVideoPlay(token);}
-  }catch(e){if(token===state.playToken){showPlayerStartOverlay('Lejátszás sikertelen');setPlayerStatus(e.message+' (CORS, HTTP/HTTPS tiltás vagy nem támogatott formátum is okozhatja.)','bad');$('videoEmpty').classList.remove('hidden');schedulePlaybackBackup('Lejátszó inicializálási hiba',4500);}}
+  }catch(e){if(token===state.playToken){await stopOracleAudioSession();showPlayerStartOverlay('Lejátszás sikertelen');setPlayerStatus(e.message+' (CORS, HTTP/HTTPS tiltás vagy nem támogatott formátum is okozhatja.)','bad');$('videoEmpty').classList.remove('hidden');schedulePlaybackBackup('Lejátszó inicializálási hiba',4500);}}
 }
 function formatMediaTime(seconds){if(!Number.isFinite(seconds)||seconds<0)return '00:00';const n=Math.floor(seconds),h=Math.floor(n/3600),m=Math.floor((n%3600)/60),s=n%60;return h?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
 function updatePlayerControls(){const v=$('video');if(!$('controlPlay'))return;$('controlPlay').textContent=v.paused?'▶':'Ⅱ';$('controlPlay').title=v.paused?'Lejátszás':'Szünet';$('muteToggle').textContent=v.muted||v.volume===0?'🔇':'🔊';$('volumeSlider').value=String(v.muted?0:v.volume);$('speedSelect').value=String(v.playbackRate||1);$('autoNextToggle').checked=!!playerSettings.autoNext;$('playerNextEpisode').disabled=!(state.currentQueue.length&&state.currentQueueIndex>=0&&state.currentQueueIndex<state.currentQueue.length-1);$('seekBar').disabled=!Number.isFinite(v.duration)||v.duration<=0;}
@@ -888,7 +986,7 @@ function markCurrentMediaWatchedIfDue(){const v=$('video'),key=state.currentWatc
  }
  if(due){setWatched(key,true);setPlayerStatus('✓ Megnézettként elmentve. A jelölés később bármikor visszavonható.','ok');}
 }
-function handleMediaEnded(){finishViewingActivity('Lejátszás véget ért');if(state.currentWatchedKey&&!watchedValue(state.currentWatchedKey))setWatched(state.currentWatchedKey,true);if(playerSettings.autoNext&&state.currentQueue.length&&state.currentQueueIndex>=0&&state.currentQueueIndex<state.currentQueue.length-1){setPlayerStatus('Következő epizód indítása…','ok');goNextEpisode();}else{setPlayerStatus('A lejátszás véget ért.','ok');updatePlayerControls();}}
+function handleMediaEnded(){stopOracleAudioSession();finishViewingActivity('Lejátszás véget ért');if(state.currentWatchedKey&&!watchedValue(state.currentWatchedKey))setWatched(state.currentWatchedKey,true);if(playerSettings.autoNext&&state.currentQueue.length&&state.currentQueueIndex>=0&&state.currentQueueIndex<state.currentQueue.length-1){setPlayerStatus('Következő epizód indítása…','ok');goNextEpisode();}else{setPlayerStatus('A lejátszás véget ért.','ok');updatePlayerControls();}}
 
 function playCatchup(ch,p){let url;try{url=buildCatchupUrl(ch,p);}catch(e){setPlayerStatus(e.message,'bad');return;}const title=(ch.displayName||ch.name)+' · '+p.title;playStream(url,title,'Műsorvisszanézés',{mediaKey:programmeMediaKey(ch,p),channel:ch,programme:p});$('playerSub').textContent=fmtDate(new Date(p.start))+' · '+fmtTime(p.start)+'–'+fmtTime(p.stop);}
 function startAutomaticArchiveCheck(){const user=state.settings.user||$('xtUser').value.trim();const pass=state.settings.pass||$('xtPass').value;if(state.settings.base&&user&&pass){$('apiCheckStatus').textContent='Automatikus archívum-ellenőrzés folyamatban…';checkXtreamApi(true).catch(()=>{});}else{$('apiCheckStatus').textContent='Automatikus ellenőrzéshez Xtream belépés szükséges.';}}
@@ -896,7 +994,7 @@ async function checkXtreamApi(silent=false){const base=(state.settings.base||$('
 
 function savePrefs(){const prefs={base:$('providerBase').value.trim(),timezone:$('catchTimezone').value,defaultDays:Math.max(1,Math.min(60,Number($('defaultDays').value)||7)),forceXtream:$('forceXtream').checked,remember:false};state.settings.base=prefs.base;state.settings.defaultDays=prefs.defaultDays;state.settings.forceXtream=prefs.forceXtream;state.settings.remember=false;state.settings.user=$('xtUser').value.trim();state.settings.pass=$('xtPass').value;$('settingsModal').classList.remove('show');queueCloudSave();renderGroups();renderChannels();renderCatalog();if(state.selected){renderDetails();renderEpg();}setStatus('Beállítások alkalmazva.','ok');}
 function loadPrefs(){state.settings.defaultDays=7;state.settings.forceXtream=false;}
-$('connectBtn').addEventListener('click',connect);$('cloudM3USlots').addEventListener('change',e=>{const input=e.target.closest('input[data-slot-file]');if(input&&input.files&&input.files[0])uploadM3UFileToCloud(input.files[0],Number(input.dataset.slotFile));});$('cloudM3USlots').addEventListener('click',e=>{const button=e.target.closest('button[data-slot-action]');if(!button)return;const slot=Number(button.dataset.slot);if(button.dataset.slotAction==='test')testCloudSlot(slot);else if(button.dataset.slotAction==='activate')activateCloudSlot(slot);else if(button.dataset.slotAction==='delete')deleteCloudSlot(slot);});$('deleteCloudM3U').addEventListener('click',deleteCloudM3U);$('useCloudM3U').addEventListener('click',activateCloudM3U);$('epgFile').addEventListener('change',e=>{if(e.target.files[0])loadEpgFile(e.target.files[0]);});$('apiCheckBtn').addEventListener('click',checkXtreamApi);$('groupButtons').addEventListener('click',e=>{const button=e.target.closest('button[data-group-key]');if(!button||!$('groupButtons').contains(button))return;selectGroup(button.dataset.groupKey);});$('channelSearch').addEventListener('input',()=>{state.channelPage=1;renderChannels();});$('playLive').addEventListener('click',()=>{if(state.selected){const progs=getPrograms(state.selected,new Date());const now=Date.now();const active=progs.find(p=>p.start<=now&&p.stop>now);if(active)playLiveWithProgramme(state.selected,active);else playStream(state.selected.url,state.selected.displayName,'Élő adás',{channel:state.selected});}});$('stopPlayback').addEventListener('click',()=>{finishViewingActivity('Felhasználó leállította');if(playbackFailTimer){clearTimeout(playbackFailTimer);playbackFailTimer=null;}state.lastStreamRequest=null;state.playToken++;state.currentQueue=[];state.currentQueueIndex=-1;state.currentQueueItem=null;state.currentProgramme=null;destroyPlayer();$('videoEmpty').classList.remove('hidden');showPlayerStartOverlay('Lejátszás indítása');$('stopPlayback').disabled=true;setPlayerStatus('Lejátszás leállítva.');$('playbackMode').textContent='Leállítva';updatePlayerControls();});$('backToCatalog').addEventListener('click',()=>{finishViewingActivity('Visszalépés a katalógushoz');if(playbackFailTimer){clearTimeout(playbackFailTimer);playbackFailTimer=null;}state.lastStreamRequest=null;state.playToken++;destroyPlayer();$('stopPlayback').disabled=true;switchCatalogView(returnCatalogView||'home');});$('openSettings').addEventListener('click',()=>{$('providerBase').value=state.settings.base||$('providerBase').value;$('xtUser').value=state.settings.user;$('xtPass').value=state.settings.pass;$('settingsModal').classList.add('show');});$('closeSettings').addEventListener('click',()=>$('settingsModal').classList.remove('show'));$('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))$('settingsModal').classList.remove('show');});$('saveSettings').addEventListener('click',savePrefs);$('todayBtn').addEventListener('click',()=>{const d=new Date();$('epgDate').value=localDateInput(d);state.date=d;renderEpg();});$('dayBack').addEventListener('click',()=>shiftDate(-1));$('dayForward').addEventListener('click',()=>shiftDate(1));function shiftDate(n){const d=$('epgDate').value?new Date($('epgDate').value+'T12:00:00'):new Date();d.setDate(d.getDate()+n);$('epgDate').value=localDateInput(d);state.date=d;renderEpg();} $('epgDate').addEventListener('change',renderEpg);
+$('connectBtn').addEventListener('click',connect);$('cloudM3USlots').addEventListener('change',e=>{const input=e.target.closest('input[data-slot-file]');if(input&&input.files&&input.files[0])uploadM3UFileToCloud(input.files[0],Number(input.dataset.slotFile));});$('cloudM3USlots').addEventListener('click',e=>{const button=e.target.closest('button[data-slot-action]');if(!button)return;const slot=Number(button.dataset.slot);if(button.dataset.slotAction==='test')testCloudSlot(slot);else if(button.dataset.slotAction==='activate')activateCloudSlot(slot);else if(button.dataset.slotAction==='delete')deleteCloudSlot(slot);});$('deleteCloudM3U').addEventListener('click',deleteCloudM3U);$('useCloudM3U').addEventListener('click',activateCloudM3U);$('epgFile').addEventListener('change',e=>{if(e.target.files[0])loadEpgFile(e.target.files[0]);});$('apiCheckBtn').addEventListener('click',checkXtreamApi);$('groupButtons').addEventListener('click',e=>{const button=e.target.closest('button[data-group-key]');if(!button||!$('groupButtons').contains(button))return;selectGroup(button.dataset.groupKey);});$('channelSearch').addEventListener('input',()=>{state.channelPage=1;renderChannels();});$('playLive').addEventListener('click',()=>{if(state.selected){const progs=getPrograms(state.selected,new Date());const now=Date.now();const active=progs.find(p=>p.start<=now&&p.stop>now);if(active)playLiveWithProgramme(state.selected,active);else playStream(state.selected.url,state.selected.displayName,'Élő adás',{channel:state.selected});}});$('stopPlayback').addEventListener('click',()=>{stopOracleAudioSession();finishViewingActivity('Felhasználó leállította');if(playbackFailTimer){clearTimeout(playbackFailTimer);playbackFailTimer=null;}state.lastStreamRequest=null;state.playToken++;state.currentQueue=[];state.currentQueueIndex=-1;state.currentQueueItem=null;state.currentProgramme=null;destroyPlayer();$('videoEmpty').classList.remove('hidden');showPlayerStartOverlay('Lejátszás indítása');$('stopPlayback').disabled=true;setPlayerStatus('Lejátszás leállítva.');$('playbackMode').textContent='Leállítva';updatePlayerControls();});$('backToCatalog').addEventListener('click',()=>{stopOracleAudioSession();finishViewingActivity('Visszalépés a katalógushoz');if(playbackFailTimer){clearTimeout(playbackFailTimer);playbackFailTimer=null;}state.lastStreamRequest=null;state.playToken++;destroyPlayer();$('stopPlayback').disabled=true;switchCatalogView(returnCatalogView||'home');});$('openSettings').addEventListener('click',()=>{$('providerBase').value=state.settings.base||$('providerBase').value;$('xtUser').value=state.settings.user;$('xtPass').value=state.settings.pass;$('settingsModal').classList.add('show');});$('closeSettings').addEventListener('click',()=>$('settingsModal').classList.remove('show'));$('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))$('settingsModal').classList.remove('show');});$('saveSettings').addEventListener('click',savePrefs);$('todayBtn').addEventListener('click',()=>{const d=new Date();$('epgDate').value=localDateInput(d);state.date=d;renderEpg();});$('dayBack').addEventListener('click',()=>shiftDate(-1));$('dayForward').addEventListener('click',()=>shiftDate(1));function shiftDate(n){const d=$('epgDate').value?new Date($('epgDate').value+'T12:00:00'):new Date();d.setDate(d.getDate()+n);$('epgDate').value=localDateInput(d);state.date=d;renderEpg();} $('epgDate').addEventListener('change',renderEpg);
 
 document.querySelectorAll('#mainNav button').forEach(b=>b.addEventListener('click',()=>{if($('catalogSearch'))$('catalogSearch').value='';hideCatalogSuggestions();catalogResultsPage=1;switchCatalogView(b.dataset.view);}));
 if($('sourceToggle'))$('sourceToggle').addEventListener('click',showSourcePanel);$('emptySourceBtn')?.addEventListener('click',showSourcePanel);
@@ -915,8 +1013,7 @@ $('catalogSearch').addEventListener('input',()=>{if(catalogSearchTimer)clearTime
 $('catalogSearch').addEventListener('keydown',e=>{if(e.key==='Escape')hideCatalogSuggestions();});
 document.addEventListener('click',e=>{const wrap=$('catalogSearchSuggestions')?.parentElement;if(wrap&&!wrap.contains(e.target))hideCatalogSuggestions();});$('heroPlay').addEventListener('click',openFeatured);$('heroMore').addEventListener('click',()=>{if(catalogHeroItem)openCatalogDetail(catalogHeroItem);});
 $('detailClose').addEventListener('click',closeCatalogDetail);$('catalogDetailModal').addEventListener('click',e=>{if(e.target===$('catalogDetailModal'))closeCatalogDetail();});
-$('detailFavorite').addEventListener('click',()=>{if(catalogDetailItem)toggleCatalogFav(catalogDetailItem);});
-$('detailWatched').addEventListener('click',()=>{if(!catalogDetailItem)return;const key=catalogDetailItem.type==='series'?catalogDetailItem.key:(catalogDetailItem._catalogKey||mediaKey(catalogDetailItem,'movie'));if(catalogDetailItem.type==='series'){const allDone=isItemWatched(catalogDetailItem);catalogDetailItem.episodes.forEach(ch=>{const k=episodeMediaKey(ch);if(allDone){delete catalogWatched[k];delete catalogProgress[k];}else catalogWatched[k]={watched:true,at:Date.now()};});queueCloudSave();renderCatalog();openCatalogDetail(catalogDetailItem);}else toggleWatched(key);});
+$('detailFavorite').addEventListener('click',()=>{if(catalogDetailItem)toggleCatalogFav(catalogDetailItem);});$('detailWatched').addEventListener('click',()=>{if(!catalogDetailItem)return;const key=catalogDetailItem.type==='series'?catalogDetailItem.key:(catalogDetailItem._catalogKey||mediaKey(catalogDetailItem,'movie'));if(catalogDetailItem.type==='series'){const allDone=isItemWatched(catalogDetailItem);catalogDetailItem.episodes.forEach(ch=>{const k=episodeMediaKey(ch);if(allDone){delete catalogWatched[k];delete catalogProgress[k];}else catalogWatched[k]={watched:true,at:Date.now()};});queueCloudSave();renderCatalog();openCatalogDetail(catalogDetailItem);}else toggleWatched(key);});
 $('detailPlay').addEventListener('click',()=>{if(!catalogDetailItem)return;if(catalogDetailItem.type==='series'){const ch=catalogDetailItem.episodes.find(ep=>!isChannelWatched(ep))||catalogDetailItem.episodes[0];if(ch)playCatalogChannel(ch,'series',catalogDetailItem);}else playCatalogChannel(catalogDetailItem,'movie');});
  function schedulePlaybackBackup(reason,delayMs=RZ_FAILOVER_WAIT_MS){if(!cloudLoaded||!cloudPlaylistSlots.length||!state.lastStreamRequest||state.lastStreamRequest.fallbackTried)return;if(playbackFailTimer)clearTimeout(playbackFailTimer);playbackFailReason=reason||'lejátszási hiba';const token=state.playToken;playbackFailTimer=setTimeout(()=>{playbackFailTimer=null;if(token!==state.playToken||!state.lastStreamRequest||state.lastStreamRequest.fallbackTried)return;const v=$('video');if(v&&!v.error&&v.readyState>=2&&!v.paused)return;tryBackupPlaylistStream(token).catch(e=>setPlayerStatus('A tartaléklisták próbája nem sikerült: '+e.message,'warn'));},delayMs);}
   function findMatchingBackupChannel(channels,base,mode){if(!base)return null;const isSeries=mode==='Sorozat'||base.streamType==='series';if(isSeries){const wanted=seriesIdentity(base);return channels.find(ch=>{const got=seriesIdentity(ch);return got.key===wanted.key&&got.season===wanted.season&&got.episode===wanted.episode;})||null;}const wanted=normalizeChannelKey(base.displayName||base.name||'');return channels.find(ch=>normalizeChannelKey(ch.displayName||ch.name||'')===wanted)||channels.find(ch=>{const got=normalizeChannelKey(ch.displayName||ch.name||'');return wanted.length>6&&(got.startsWith(wanted)||wanted.startsWith(got));})||null;}
@@ -928,11 +1025,11 @@ $('detailPlay').addEventListener('click',()=>{if(!catalogDetailItem)return;if(ca
  $('video').addEventListener('pause',()=>{const v=$('video');if(currentViewingActivity){currentViewingActivity.lastPositionSeconds=Number(v.currentTime)||0;saveViewingActivity(currentViewingActivity);}if(state.currentMediaKey&&state.playbackMode!=='Élő adás'&&Number.isFinite(v.currentTime)&&v.currentTime>0){catalogProgress[state.currentMediaKey]={time:v.currentTime,title:$('playerTitle').textContent};queueCloudSave(250);}updatePlayerControls();});
 $('video').addEventListener('play',()=>{hidePlayerStartOverlay();updatePlayerControls();});let playerIdleTimer=null;function revealPlayerControls(){const panel=$('rzControlPanel');if(!panel)return;panel.classList.remove('controls-idle');if(playerIdleTimer)clearTimeout(playerIdleTimer);playerIdleTimer=setTimeout(()=>{if(!$('video').paused)panel.classList.add('controls-idle');},3200);}
 $('videoWrap').addEventListener('mousemove',revealPlayerControls,{passive:true});$('videoWrap').addEventListener('pointermove',revealPlayerControls,{passive:true});$('videoWrap').addEventListener('touchstart',revealPlayerControls,{passive:true});$('rzControlPanel').addEventListener('mousemove',revealPlayerControls,{passive:true});$('rzControlPanel').addEventListener('pointermove',revealPlayerControls,{passive:true});$('rzControlPanel').addEventListener('touchstart',revealPlayerControls,{passive:true});$('video').addEventListener('play',revealPlayerControls);$('video').addEventListener('pause',()=>{$('rzControlPanel').classList.remove('controls-idle');});document.addEventListener('fullscreenchange',()=>{revealPlayerControls();});document.addEventListener('webkitfullscreenchange',()=>{revealPlayerControls();});
-$('video').addEventListener('playing',()=>{beginViewingActivity();if(playbackFailTimer){clearTimeout(playbackFailTimer);playbackFailTimer=null;}hidePlayerStartOverlay();setPlayerStatus('Lejátszás folyamatban.','ok');});$('video').addEventListener('waiting',()=>{setPlayerStatus('Pufferelés…','warn');schedulePlaybackBackup('hosszú pufferelés',RZ_FAILOVER_WAIT_MS);});$('video').addEventListener('stalled',()=>{setPlayerStatus('Az adatfolyam megállt, ellenőrzöm a tartaléklistákat…','warn');schedulePlaybackBackup('megakadt adatfolyam',RZ_FAILOVER_WAIT_MS);});$('video').addEventListener('loadedmetadata',()=>{const v=$('video');const p=catalogProgress[state.currentMediaKey];if(state.playbackMode!=='Élő adás'&&p&&p.time>30&&Number.isFinite(v.duration)&&v.duration>p.time+30){try{v.currentTime=p.time;}catch(e){}}refreshSeekDisplay();updatePlayerControls();refreshAllAudioTracks();if(v.muted)setPlayerStatus('A videó némítva van. A hangszóró gombbal kapcsold be.','warn');});$('video').addEventListener('durationchange',refreshSeekDisplay);$('video').addEventListener('volumechange',updatePlayerControls);$('video').addEventListener('ended',handleMediaEnded);$('video').addEventListener('error',()=>{if(state.playToken){setPlayerStatus('A videóforrás hibát adott. Tartalék M3U-forrást ellenőrzök…','warn');showPlayerStartOverlay('Lejátszás sikertelen · tartalék keresése');schedulePlaybackBackup('a videóforrás hibája',4200);}});
+$('video').addEventListener('playing',()=>{beginViewingActivity();if(playbackFailTimer){clearTimeout(playbackFailTimer);playbackFailTimer=null;}hidePlayerStartOverlay();setPlayerStatus('Lejátszás folyamatban.','ok');});$('video').addEventListener('waiting',()=>{setPlayerStatus('Pufferelés…','warn');schedulePlaybackBackup('hosszú pufferelés',RZ_FAILOVER_WAIT_MS);});$('video').addEventListener('stalled',()=>{setPlayerStatus('Az adatfolyam megállt, ellenőrzöm a tartaléklistákat…','warn');schedulePlaybackBackup('megakadt adatfolyam',RZ_FAILOVER_WAIT_MS);});$('video').addEventListener('loadedmetadata',()=>{const v=$('video');const p=catalogProgress[state.currentMediaKey];if(state.playbackMode!=='Élő adás'&&p&&p.time>30&&Number.isFinite(v.duration)&&v.duration>p.time+30){try{v.currentTime=p.time;}catch(e){}}refreshSeekDisplay();updatePlayerControls();refreshAllAudioTracks();if(v.muted)setPlayerStatus('A videó némítva van. A hangszóró gombbal kapcsold be.','warn');});$('video').addEventListener('durationchange',refreshSeekDisplay);$('video').addEventListener('volumechange',updatePlayerControls);$('video').addEventListener('ended',handleMediaEnded);$('video').addEventListener('error',()=>{if(state.playToken){const v=$('video'),code=v.error&&v.error.code;const detail=code===4?'A böngésző nem talál támogatott médiaforrást vagy kodeket. Ez gyakran AC3/E-AC3/DTS hangot vagy nem támogatott videókonténert jelent.':code===3?'Média-dekódolási hiba: a forrás kodekje nem dekódolható ezen az eszközön.':'A videóforrás hibát adott.';setPlayerStatus(detail+' Tartalék M3U-forrást ellenőrzök…','warn');showPlayerStartOverlay('Lejátszás sikertelen · tartalék keresése');schedulePlaybackBackup('a videóforrás/kodek hibája',4200);}});
 $('videoCenterPlay').addEventListener('click',()=>{const v=$('video');if(v.muted){v.muted=false;playerSettings.muted=false;savePlayerSettings();}attemptVideoPlay(state.playToken);});
 $('controlPlay').addEventListener('click',toggleVideoPlay);$('seekBack').addEventListener('click',()=>seekBy(-10));$('seekForward').addEventListener('click',()=>seekBy(10));$('playerNextEpisode').addEventListener('click',goNextEpisode);
 $('seekBar').addEventListener('input',e=>{const v=$('video');e.target.dataset.dragging='1';if(Number.isFinite(v.duration)&&v.duration>0){v.currentTime=v.duration*(Number(e.target.value)/1000);refreshSeekDisplay();}});$('seekBar').addEventListener('change',e=>{delete e.target.dataset.dragging;refreshSeekDisplay();});
-$('muteToggle').addEventListener('click',()=>{const v=$('video');v.muted=!v.muted;if(!v.muted&&v.volume===0)v.volume=playerSettings.volume||.85;playerSettings.muted=v.muted;savePlayerSettings();updatePlayerControls();});$('volumeSlider').addEventListener('input',e=>{const v=$('video');v.volume=Math.max(0,Math.min(1,Number(e.target.value)));v.muted=v.volume===0;playerSettings.volume=v.volume;playerSettings.muted=v.muted;savePlayerSettings();updatePlayerControls();});$('speedSelect').addEventListener('change',e=>{const v=$('video');v.playbackRate=Number(e.target.value)||1;playerSettings.speed=v.playbackRate;savePlayerSettings();});$('audioTrackSelect').addEventListener('change',e=>{selectAudioTrack(e.target.value);});$('playbackTechSelect').addEventListener('change',e=>{const mode=e.target.value;playerSettings.techMode=mode;savePlayerSettings();const last=state.lastStreamRequest;if(last){const v=$('video');if(state.currentMediaKey&&v.currentTime>0&&Number.isFinite(v.currentTime)){catalogProgress[state.currentMediaKey]={time:v.currentTime,title:$('playerTitle').textContent};queueCloudSave(250);}playStream(last.url,last.title,last.mode,Object.assign({},last.context,{__techRetry:true}));setPlayerStatus('Lejátszómotor váltása: '+e.target.options[e.target.selectedIndex].textContent,'warn');}});$('autoNextToggle').addEventListener('change',e=>{playerSettings.autoNext=e.target.checked;savePlayerSettings();setPlayerStatus(playerSettings.autoNext?'Automatikus következő epizód bekapcsolva.':'Automatikus következő epizód kikapcsolva.','ok');});
+$('muteToggle').addEventListener('click',()=>{const v=$('video');v.muted=!v.muted;if(!v.muted&&v.volume===0)v.volume=playerSettings.volume||.85;playerSettings.muted=v.muted;savePlayerSettings();updatePlayerControls();});$('volumeSlider').addEventListener('input',e=>{const v=$('video');v.volume=Math.max(0,Math.min(1,Number(e.target.value)));v.muted=v.volume===0;playerSettings.volume=v.volume;playerSettings.muted=v.muted;savePlayerSettings();updatePlayerControls();});$('speedSelect').addEventListener('change',e=>{const v=$('video');v.playbackRate=Number(e.target.value)||1;playerSettings.speed=v.playbackRate;savePlayerSettings();});$('audioTrackSelect').addEventListener('change',e=>{if(activeOracleAudioSession&&state.lastStreamRequest){const last=state.lastStreamRequest;playStream(last.url,last.title,last.mode,Object.assign({},last.context,{__techRetry:true,__forceOracle:true,__oracleAudioTrack:Number(e.target.value)}));setPlayerStatus('Másik hangsáv betöltése az Oracle médiafeldolgozón…','warn');}else selectAudioTrack(e.target.value);});$('playbackTechSelect').addEventListener('change',e=>{const mode=e.target.value;playerSettings.techMode=mode;savePlayerSettings();const last=state.lastStreamRequest;if(last){const v=$('video');if(state.currentMediaKey&&v.currentTime>0&&Number.isFinite(v.currentTime)){catalogProgress[state.currentMediaKey]={time:v.currentTime,title:$('playerTitle').textContent};queueCloudSave(250);}playStream(last.url,last.title,last.mode,Object.assign({},last.context,{__techRetry:true}));setPlayerStatus('Lejátszómotor váltása: '+e.target.options[e.target.selectedIndex].textContent,'warn');}});$('autoNextToggle').addEventListener('change',e=>{playerSettings.autoNext=e.target.checked;savePlayerSettings();setPlayerStatus(playerSettings.autoNext?'Automatikus következő epizód bekapcsolva.':'Automatikus következő epizód kikapcsolva.','ok');});
 $('fullscreenToggle').addEventListener('click',async()=>{const target=$('videoWrap');try{if(document.fullscreenElement)await document.exitFullscreen();else if(target.requestFullscreen)await target.requestFullscreen();else if($('video').webkitEnterFullscreen)$('video').webkitEnterFullscreen();}catch(e){setPlayerStatus('A teljes képernyő nem érhető el ebben a böngészőben.','warn');}});
 $('pipToggle').addEventListener('click',async()=>{const v=$('video');try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else if(document.pictureInPictureEnabled&&v.requestPictureInPicture)await v.requestPictureInPicture();else setPlayerStatus('A kép a képben mód nem támogatott.','warn');}catch(e){setPlayerStatus('A kép a képben mód nem indítható.','warn');}});
 document.addEventListener('keydown',e=>{const tag=(e.target?.tagName||'').toLowerCase();if(['input','textarea','select'].includes(tag)||e.target?.isContentEditable)return;if(catalogView!=='player')return;if(e.code==='Space'){e.preventDefault();toggleVideoPlay();}else if(e.key==='ArrowLeft'){e.preventDefault();seekBy(-10);}else if(e.key==='ArrowRight'){e.preventDefault();seekBy(10);}else if(e.key.toLowerCase()==='m')$('muteToggle').click();else if(e.key.toLowerCase()==='f')$('fullscreenToggle').click();});
@@ -985,7 +1082,7 @@ $('autoNextToggle').checked=!!playerSettings.autoNext;$('playbackTechSelect').va
   function snapshotCloudState(){return {version:4,ownerProfileId:currentProfile?.id||'',updatedAt:new Date().toISOString(),favorites:catalogFavorites,progress:mapToCloudPairs(catalogProgress),watched:mapToCloudPairs(catalogWatched),continueHidden:catalogContinueHidden,playerSettings,catchupFavorites,settings:{defaultDays:state.settings.defaultDays||7,forceXtream:!!state.settings.forceXtream,base:state.settings.base||''}};}
   function queueCloudSave(delay=1600){if(!cloudLoaded)return;if(cloudSaveTimer)clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(()=>{cloudSaveTimer=null;saveCloudStateNow();},delay);}
   let cloudSaveQueue=Promise.resolve();
-  async function saveCloudStateNow(){if(!cloudLoaded||!currentProfile||!profilePathSafe(currentProfile.id))return;const ownerId=currentProfile.id,payload=snapshotCloudState();const job=cloudSaveQueue.catch(()=>{}).then(()=>firebaseJson('profileData/'+ownerId+'/state','PUT',payload));cloudSaveQueue=job;try{await job;}catch(e){setPlayerStatus('Felhőmentési hiba: '+e.message,'warn');}}
+  async function saveCloudStateNow(){if(!cloudLoaded||!currentProfile)return;const payload=snapshotCloudState();const job=cloudSaveQueue.catch(()=>{}).then(()=>firebaseJson('state','PUT',payload));cloudSaveQueue=job;try{await job;}catch(e){setPlayerStatus('Felhőmentési hiba: '+e.message,'warn');}}
   function applyCloudState(data,expectedProfileId=currentProfile?.id){let safeData=data&&typeof data==='object'?data:{};if(safeData.ownerProfileId&&expectedProfileId&&safeData.ownerProfileId!==expectedProfileId){console.warn('RobZone: másik profilhoz tartozó állapotot nem töltöttünk be.');safeData={};}const fav=safeData.favorites||{};catalogFavorites={movies:Array.isArray(fav.movies)?fav.movies.slice():[],series:Array.isArray(fav.series)?fav.series.slice():[]};catalogProgress=cloudPairsToMap(safeData.progress);catalogWatched=cloudPairsToMap(safeData.watched);catalogContinueHidden=Array.isArray(safeData.continueHidden)?safeData.continueHidden.filter(x=>typeof x==='string'):[];playerSettings=Object.assign({autoNext:true,volume:0.85,muted:false,speed:1,techMode:'auto'},safeData.playerSettings||{});catchupFavorites=Array.isArray(safeData.catchupFavorites)?safeData.catchupFavorites.slice():[];const cfg=safeData.settings||{};state.settings.defaultDays=Number(cfg.defaultDays)||7;state.settings.forceXtream=!!cfg.forceXtream;state.settings.base=String(cfg.base||'');if($('providerBase'))$('providerBase').value=state.settings.base;lastProgressWrite=0;}
   function splitM3UCloudChunks(text,maxChars=RZ_M3U_CHUNK_CHARS){const chunks=[];let start=0;while(start<text.length){let end=Math.min(start+maxChars,text.length);if(end<text.length){const newline=text.lastIndexOf('\n',end);if(newline>start+Math.floor(maxChars*.65))end=newline+1;if(end<text.length&&end>start){const prev=text.charCodeAt(end-1),next=text.charCodeAt(end);if(prev>=0xD800&&prev<=0xDBFF&&next>=0xDC00&&next<=0xDFFF)end--;}}if(end<=start)end=Math.min(start+maxChars,text.length);chunks.push(text.slice(start,end));start=end;}return chunks;}
   async function encodeM3UForCloud(text){const originalBytes=new Blob([text]).size;if(!('CompressionStream'in window)||!('DecompressionStream'in window))return {payload:text,storageEncoding:'utf8',storedBytes:originalBytes,originalBytes};const stream=new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));const compressed=new Uint8Array(await new Response(stream).arrayBuffer());let binary='';for(let i=0;i<compressed.length;i+=32768)binary+=String.fromCharCode(...compressed.subarray(i,Math.min(i+32768,compressed.length)));const payload=btoa(binary);return {payload,storageEncoding:'gzip-base64',storedBytes:compressed.length,originalBytes};}
@@ -1028,13 +1125,15 @@ $('autoNextToggle').checked=!!playerSettings.autoNext;$('playbackTechSelect').va
   cloudSourceConfig=source&&typeof source==='object'?source:{};cloudPlaylistSlots=normalizeCloudSlots(slotData);
   if(legacyMeta&&legacyMeta.fileId){const legacyAlreadyListed=cloudPlaylistSlots.some(x=>x.fileId===legacyMeta.fileId);const hasPrimarySlot=cloudPlaylistSlots.some(x=>Number(x.slot)===1);if(!legacyAlreadyListed&&!hasPrimarySlot)cloudPlaylistSlots.push(Object.assign({slot:1},legacyMeta));else{if(!legacyAlreadyListed){try{await firebaseJsonRetry('playlistFiles/'+legacyMeta.fileId,'DELETE');}catch(cleanErr){}}try{await firebaseJsonRetry('playlistFileMeta','DELETE');}catch(cleanErr){}}}
   cloudPlaylistSlots=cloudPlaylistSlots.sort((a,b)=>Number(a.slot)-Number(b.slot)).slice(0,RZ_MAX_M3U_SLOTS);cloudPlaylistMeta=slotMeta(1)||cloudPlaylistSlots[0]||null;
-  const chosen=await showProfileGate(profilesData,savedState);applyCloudState(chosen.state||{},chosen.profile.id);cloudLoaded=true;
+  let initialState=savedState;
+  if(!initialState){const legacyProfiles=normalizeProfiles(profilesData);if(legacyProfiles.length){const legacyState=await firebaseJson('profileData/'+legacyProfiles[0].id+'/state');if(legacyState&&typeof legacyState==='object'){initialState=Object.assign({},legacyState,{ownerProfileId:legacyProfiles[0].id});}}}
+  const chosen=showProfileGate(null,initialState);applyCloudState(chosen.state||{},chosen.profile.id);cloudLoaded=true;
   $('autoNextToggle').checked=!!playerSettings.autoNext;$('video').volume=Math.max(0,Math.min(1,Number(playerSettings.volume)||.85));$('video').muted=!!playerSettings.muted;$('video').playbackRate=Number(playerSettings.speed)||1;$('playbackTechSelect').value=playerSettings.techMode||'auto';updatePlayerControls();renderCatalog();
   if(source&&source.m3uUrl)$('m3uUrl').value=source.m3uUrl;$('epgUrl').value=source&&source.epgUrl||'';if(source&&source.timezone)$('catchTimezone').value=source.timezone;renderCloudM3USlots();
   const loaded=await loadCloudPlaylistWithFallback(source||{});if(!loaded)cloudStatus('A felhőkapcsolat rendben, de egyik M3U-forrás sem tölthető be. Nyisd meg a fejlesztői panelt a listák teszteléséhez.','warn');
  }catch(e){cloudLoaded=false;const message='A Firebase-kapcsolat vagy profilbetöltés nem érhető el: '+e.message;cloudStatus(message,'warn');setStatus(message+'. Ellenőrizd az adatbázis hozzáférési szabályait.','warn');setProfileGateStatus(message,'bad');}
 }
-function openDevPanel(){const modal=$('devPanelModal');if(!modal)return;const panel=$('sourcePanel');if(panel&&panel.parentElement!==$('devPanelContent')){$('devPanelContent').appendChild(panel);panel.classList.remove('hidden');}ensureProfileAdminUI();modal.classList.add('show');loadAdminProfiles();}
+function openDevPanel(){const modal=$('devPanelModal');if(!modal)return;const panel=$('sourcePanel');if(panel&&panel.parentElement!==$('devPanelContent')){$('devPanelContent').appendChild(panel);panel.classList.remove('hidden');}modal.classList.add('show');}
  function closeDevPanel(){$('devPanelModal')?.classList.remove('show');}
  $('closeDevPanel').addEventListener('click',closeDevPanel);$('devPanelModal').addEventListener('click',e=>{if(e.target===$('devPanelModal'))closeDevPanel();});$('saveFirebaseSource').addEventListener('click',saveFirebaseSource);$('profileSwitchBtn').addEventListener('click',switchCurrentProfile);
  const devLogo=$('cinematicHeader')?.querySelector('.czLogo');if(devLogo){devLogo.setAttribute('title','RobZone · öt gyors kattintás a fejlesztői panelhez');devLogo.setAttribute('role','button');devLogo.setAttribute('tabindex','0');devLogo.addEventListener('click',()=>{devLogoClicks++;if(devLogoResetTimer)clearTimeout(devLogoResetTimer);devLogoResetTimer=setTimeout(()=>{devLogoClicks=0;},1800);if(devLogoClicks>=5){devLogoClicks=0;clearTimeout(devLogoResetTimer);openDevPanel();}});devLogo.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();devLogo.click();}});}
