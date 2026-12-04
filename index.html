@@ -147,7 +147,7 @@ body.rz-playing #cinematicHeader{display:none!important}
 .rzGateField input:focus{border-color:#59c3ff;box-shadow:0 0 0 3px #39aaff22}.rzGateField.pin input{text-align:center;letter-spacing:.55em;font-size:22px;font-weight:850;padding-left:22px}
 #rzProfileSubmit{width:100%;margin-top:12px;height:48px;border:0;border-radius:12px;background:linear-gradient(100deg,#248bd4,#6c55db);color:#fff;font-weight:850;box-shadow:0 10px 24px #2c83d544}
 #rzProfileStatus{min-height:20px;margin-top:12px;font-size:12px;color:#ffca85}#rzProfileStatus.ok{color:#72dfb7}#rzProfileStatus.bad{color:#ff8997}
-#profileSwitchBtn{display:none!important;white-space:nowrap;max-width:145px;overflow:hidden;text-overflow:ellipsis}
+#profileSwitchBtn{display:inline-flex!important;white-space:nowrap;max-width:145px;overflow:hidden;text-overflow:ellipsis}
 .czContinueRemove{position:absolute;left:7px;top:7px;width:29px;height:29px;border:1px solid #ffffff35;border-radius:50%;background:#090d15dd;color:#fff;font-size:18px;line-height:1;display:grid;place-items:center;z-index:4;box-shadow:0 3px 12px #0008}
 .czContinueRemove:hover{background:#a82d43;border-color:#ff8a9b}
 .rzAdminBox{margin:18px 0 5px;padding:15px;border:1px solid #34445a;border-radius:14px;background:#0b1522;color:#edf4fc}
@@ -279,6 +279,21 @@ body.rz-playing #cinematicHeader{display:none!important}
 </style>
 </head>
 <body>
+<div id="rzProfileGate" role="dialog" aria-modal="true" aria-label="RobZone profil belépés">
+ <div class="rzGateCard">
+  <div class="rzGateBrand"><div id="rzGateLogo" aria-hidden="true"></div><div><h1>RobZone</h1><p>Nézd, amit szeretsz – bármikor!</p></div></div>
+  <h2 class="rzGateTitle">Saját profilod</h2>
+  <p class="rzGateHint">Írd be a nevedet és a 4 jegyű PIN-kódodat. Új névvel új profilt hozhatsz létre.</p>
+  <div id="rzProfileCount" class="rzProfileCount" aria-live="polite">0 / 10 profil</div>
+  <form id="rzProfileForm" autocomplete="off">
+   <label class="rzGateField"><span>Felhasználónév</span><input id="rzProfileName" type="text" maxlength="24" autocomplete="off" placeholder="A neved" required></label>
+   <label class="rzGateField pin"><span>4 jegyű PIN-kód</span><input id="rzProfilePin" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" name="rz-profile-pin-code" aria-label="Négy számjegyű profil PIN-kód" placeholder="••••" required></label>
+   <button id="rzProfileSubmit" type="submit">Belépés / új profil létrehozása</button>
+   <div id="rzProfileStatus" role="status" aria-live="polite"></div>
+  </form>
+ </div>
+</div>
+
 <div class="app">
 
 <header id="cinematicHeader">
@@ -691,14 +706,62 @@ async function prepareOracleAudio(originalUrl,title,mode,context,techChoice){
  setPlayerStatus(session.audioTranscoded?'Oracle hangkompatibilitás: '+from+' → '+to.toUpperCase()+' · a videó változatlanul továbbítva.':'Oracle médiaútvonal aktív · a hangsáv kompatibilis, nincs újrakódolás.','ok');
  return {url:session.playlistUrl,session,probe};
 }
-function showProfileGate(_initialProfiles,legacyState=null){
- const priorId=String(legacyState&&legacyState.ownerProfileId||'');
- const profileId=/^[a-f0-9]{32}$/.test(priorId)?priorId:'shared';
- currentProfile={id:profileId,name:'RobZone'};
- profileRecords=[];profileGateBusy=false;
- audioAccessToken='';audioAuthPromise=Promise.resolve(false);oracleAudioReady=false;
- currentViewingActivity=null;pendingViewingInfo=null;
- return {profile:currentProfile,state:legacyState||null,isNew:false};
+function showProfileGate(initialProfiles,legacyState=null){
+ profileRecords=normalizeProfiles(initialProfiles);profileGateBusy=false;
+ const gate=$('rzProfileGate');if(!gate)throw new Error('A RobZone profilbelépő felülete hiányzik.');
+ gate.classList.remove('hidden');initProfileGateLogo();$('rzProfileName').value='';$('rzProfilePin').value='';$('rzProfileSubmit').disabled=false;
+ const count=$('rzProfileCount');if(count)count.textContent=profileRecords.length+' / '+RZ_MAX_PROFILES+' profil használatban';
+ setProfileGateStatus('A profiladataid külön felhőútvonalon tárolódnak. A PIN-kód csak ellenőrzésre szolgál.');
+ return new Promise(resolve=>{
+  const form=$('rzProfileForm'),submit=$('rzProfileSubmit');
+  const handler=async e=>{
+   e.preventDefault();if(profileGateBusy)return;
+   const name=String($('rzProfileName').value||'').trim().replace(/\s+/g,' ').slice(0,24),pin=String($('rzProfilePin').value||'');
+   if(name.length<2){setProfileGateStatus('A név legalább 2 karakter legyen.','bad');return;}
+   if(!/^\d{4}$/.test(pin)){setProfileGateStatus('Pontosan 4 számjegyű PIN-kódot adj meg.','bad');return;}
+   profileGateBusy=true;submit.disabled=true;setProfileGateStatus('Profil ellenőrzése a felhőben…');
+   try{
+    const key=profileNameKey(name);let latest=normalizeProfiles(await firebaseJsonRetry('profiles'));profileRecords=latest;
+    let profile=latest.find(p=>profileNameKey(p.name)===key),isNew=false;
+    if(!profile){
+     const salt=randomHex(16),candidate={id:randomHex(16),name,pinSalt:salt,pinHash:await profilePinHash(pin,salt,150000),pinIterations:150000,createdAt:new Date().toISOString(),lastOnlineAt:new Date().toISOString(),version:1};
+     const reservation=await mutateProfileRegistry(records=>{
+      const concurrent=records.find(p=>profileNameKey(p.name)===key);
+      if(concurrent)return {noWrite:true,result:{existing:concurrent}};
+      if(records.length>=RZ_MAX_PROFILES)throw new Error('Elérted a legfeljebb '+RZ_MAX_PROFILES+' profil korlátját. Válassz meglévő profilt, vagy törölj egy régi profilt a fejlesztői panelen.');
+      return {records:[...records,candidate],result:{created:candidate}};
+     });
+     if(reservation&&reservation.existing){
+      profile=reservation.existing;
+      const check=await profilePinHash(pin,profile.pinSalt,profile.pinIterations);
+      if(check!==profile.pinHash)throw new Error('Ez a profilnév már foglalt, és a megadott PIN-kód nem megfelelő.');
+     }else{profile=reservation.created;isNew=true;}
+    }else{
+     const check=await profilePinHash(pin,profile.pinSalt,profile.pinIterations);
+     if(check!==profile.pinHash){setProfileGateStatus('A névhez tartozó PIN-kód nem megfelelő.','bad');$('rzProfilePin').value='';profileGateBusy=false;submit.disabled=false;return;}
+    }
+    const onlineAt=new Date().toISOString();
+    profile=await mutateProfileRegistry(records=>{
+     const idx=records.findIndex(p=>p.id===profile.id);if(idx<0)throw new Error('A profil időközben törlődött. Frissítsd az oldalt.');
+     const next=records.slice(),updated=Object.assign({},next[idx],{lastOnlineAt:onlineAt,lastProfileUpdate:onlineAt});next[idx]=updated;
+     return {records:next,result:updated};
+    });
+    currentProfile=profile;
+    audioAuthPromise=initializeOracleAudioForProfile(profile,pin);
+    audioAuthPromise.catch(()=>false);
+    let profileState=await firebaseJson('profileData/'+profile.id+'/state');
+    if(!profileState&&isNew&&profileRecords.length===1&&legacyState&&typeof legacyState==='object'){
+     profileState=Object.assign({},legacyState,{ownerProfileId:profile.id});
+     await firebaseJsonRetry('profileData/'+profile.id+'/state','PUT',profileState);
+    }
+    currentViewingActivity=null;pendingViewingInfo=null;
+    const switchBtn=$('profileSwitchBtn');if(switchBtn){switchBtn.textContent='👤 '+profile.name;switchBtn.title='Aktív profil: '+profile.name+' · kattints a profilváltáshoz';}
+    gate.classList.add('hidden');$('rzProfilePin').value='';profileGateBusy=false;submit.disabled=false;
+    resolve({profile,state:profileState||null,isNew});
+   }catch(err){setProfileGateStatus('Profilhiba: '+err.message,'bad');profileGateBusy=false;submit.disabled=false;}
+  };
+  form.onsubmit=handler;
+ });
 }
 
 async function switchCurrentProfile(){
@@ -716,13 +779,46 @@ async function switchCurrentProfile(){
   $('autoNextToggle').checked=!!playerSettings.autoNext;$('video').volume=Math.max(0,Math.min(1,Number(playerSettings.volume)||.85));$('video').muted=!!playerSettings.muted;$('video').playbackRate=Number(playerSettings.speed)||1;$('playbackTechSelect').value=playerSettings.techMode||'auto';updatePlayerControls();
  }catch(e){cloudLoaded=true;setPlayerStatus('Profilváltási hiba: '+e.message,'warn');}
 }
-async function updateCurrentProfileOnline(){}
+async async function updateCurrentProfileOnline(){
+ if(!currentProfile||!cloudLoaded||!profilePathSafe(currentProfile.id))return;
+ const id=currentProfile.id,onlineAt=new Date().toISOString();
+ try{
+  const updated=await mutateProfileRegistry(records=>{
+   const idx=records.findIndex(p=>p.id===id);if(idx<0)throw new Error('A profil már nem található.');
+   const next=records.slice(),profile=Object.assign({},next[idx],{lastOnlineAt:onlineAt,lastProfileUpdate:onlineAt});next[idx]=profile;
+   return {records:next,result:profile};
+  });
+  if(currentProfile&&currentProfile.id===id)currentProfile=updated;
+ }catch(e){setPlayerStatus('A profil online idejének mentése nem sikerült: '+e.message,'warn');}
+}
 
 function activityEventPath(profileId,eventId){if(!profilePathSafe(profileId)||!/^[a-f0-9]{32}$/.test(String(eventId||'')))throw new Error('Hibás megtekintési napló azonosító.');return 'profileActivity/'+profileId+'/'+eventId;}
-async function saveViewingActivity(){}
-function beginViewingActivity(){pendingViewingInfo=null;}
-function updateViewingActivity(){}
-async function finishViewingActivity(){currentViewingActivity=null;pendingViewingInfo=null;}
+async async function saveViewingActivity(record){
+ if(!record||!currentProfile)return;
+ try{await firebaseJson(activityEventPath(record.profileId,record.id),'PUT',record);}
+ catch(e){setPlayerStatus('Megtekintési napló mentése nem sikerült: '+e.message,'warn');}
+}
+function beginViewingActivity(){
+ if(currentViewingActivity||!pendingViewingInfo||!currentProfile||!cloudLoaded)return;
+ const id=randomHex(16),now=new Date().toISOString();
+ currentViewingActivity={id,profileId:currentProfile.id,title:pendingViewingInfo.title,mode:pendingViewingInfo.mode,mediaKey:pendingViewingInfo.mediaKey||'',startedAt:now,endedAt:null,watchedSeconds:0,lastPositionSeconds:Number($('video')?.currentTime)||0,endReason:'',_lastVideoTime:Number($('video')?.currentTime)||0};
+ activityLastSavedAt=Date.now();pendingViewingInfo=null;saveViewingActivity(currentViewingActivity);
+}
+function updateViewingActivity(){
+ if(!currentViewingActivity||!currentProfile)return;
+ const v=$('video'),now=Date.now(),pos=Number(v?.currentTime)||0;
+ if(!v?.paused&&Number.isFinite(pos)){
+  const delta=pos-(Number(currentViewingActivity._lastVideoTime)||pos);
+  if(delta>0&&delta<15)currentViewingActivity.watchedSeconds+=delta;
+ }
+ currentViewingActivity._lastVideoTime=pos;currentViewingActivity.lastPositionSeconds=pos;
+ if(now-activityLastSavedAt>120000){activityLastSavedAt=now;saveViewingActivity(currentViewingActivity);}
+}
+async function finishViewingActivity(reason='Lejátszás vége'){
+ const rec=currentViewingActivity;if(!rec)return;
+ updateViewingActivity();rec.endedAt=new Date().toISOString();rec.endReason=reason;delete rec._lastVideoTime;
+ currentViewingActivity=null;pendingViewingInfo=null;await saveViewingActivity(rec);
+}
 function formatActivityDuration(seconds){const n=Math.max(0,Math.floor(Number(seconds)||0));if(n<60)return n+' mp';return Math.floor(n/60)+' perc '+(n%60)+' mp';}
 function ensureProfileAdminUI(){let box=$('rzProfileAdmin');if(box)return box;box=document.createElement('section');box.id='rzProfileAdmin';box.className='rzAdminBox';box.innerHTML='<h3>Profilok és megtekintési naplók · legfeljebb 10 profil</h3><p class="rzAdminNote">A listában a profil neve, utolsó online ideje és megtekintési előzményei láthatók. A 4 jegyű PIN-kódot a felület nem jeleníti meg, csak ellenőrző hash tárolódik. Fontos: az öt gyors kattintás csak rejtett felület, nem valódi jogosultságvédelem; a Firebase biztonsági szabályait külön kell beállítani.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button type="button" class="btn ghost" id="rzAdminReloadProfiles">Profilok frissítése</button><span class="tiny" id="rzAdminStatus">Nincs betöltve.</span></div><div id="rzAdminProfiles"></div><div id="rzAdminHistory"></div>';
  $('devPanelContent').appendChild(box);$('rzAdminReloadProfiles').addEventListener('click',loadAdminProfiles);return box;}
@@ -1035,7 +1131,7 @@ $('autoNextToggle').checked=!!playerSettings.autoNext;$('playbackTechSelect').va
   function snapshotCloudState(){return {version:4,ownerProfileId:currentProfile?.id||'',updatedAt:new Date().toISOString(),favorites:catalogFavorites,progress:mapToCloudPairs(catalogProgress),watched:mapToCloudPairs(catalogWatched),continueHidden:catalogContinueHidden,playerSettings,catchupFavorites,settings:{defaultDays:state.settings.defaultDays||7,forceXtream:!!state.settings.forceXtream,base:state.settings.base||''}};}
   function queueCloudSave(delay=1600){if(!cloudLoaded)return;if(cloudSaveTimer)clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(()=>{cloudSaveTimer=null;saveCloudStateNow();},delay);}
   let cloudSaveQueue=Promise.resolve();
-  async function saveCloudStateNow(){if(!cloudLoaded||!currentProfile)return;const payload=snapshotCloudState();const job=cloudSaveQueue.catch(()=>{}).then(()=>firebaseJson('state','PUT',payload));cloudSaveQueue=job;try{await job;}catch(e){setPlayerStatus('Felhőmentési hiba: '+e.message,'warn');}}
+  async function saveCloudStateNow(){if(!cloudLoaded||!currentProfile||!profilePathSafe(currentProfile.id))return;const ownerId=currentProfile.id,payload=snapshotCloudState();const job=cloudSaveQueue.catch(()=>{}).then(()=>firebaseJson('profileData/'+ownerId+'/state','PUT',payload));cloudSaveQueue=job;try{await job;}catch(e){setPlayerStatus('Felhőmentési hiba: '+e.message,'warn');}}
   function applyCloudState(data,expectedProfileId=currentProfile?.id){let safeData=data&&typeof data==='object'?data:{};if(safeData.ownerProfileId&&expectedProfileId&&safeData.ownerProfileId!==expectedProfileId){console.warn('RobZone: másik profilhoz tartozó állapotot nem töltöttünk be.');safeData={};}const fav=safeData.favorites||{};catalogFavorites={movies:Array.isArray(fav.movies)?fav.movies.slice():[],series:Array.isArray(fav.series)?fav.series.slice():[]};catalogProgress=cloudPairsToMap(safeData.progress);catalogWatched=cloudPairsToMap(safeData.watched);catalogContinueHidden=Array.isArray(safeData.continueHidden)?safeData.continueHidden.filter(x=>typeof x==='string'):[];playerSettings=Object.assign({autoNext:true,volume:0.85,muted:false,speed:1,techMode:'auto'},safeData.playerSettings||{});catchupFavorites=Array.isArray(safeData.catchupFavorites)?safeData.catchupFavorites.slice():[];const cfg=safeData.settings||{};state.settings.defaultDays=Number(cfg.defaultDays)||7;state.settings.forceXtream=!!cfg.forceXtream;state.settings.base=String(cfg.base||'');if($('providerBase'))$('providerBase').value=state.settings.base;lastProgressWrite=0;}
   function splitM3UCloudChunks(text,maxChars=RZ_M3U_CHUNK_CHARS){const chunks=[];let start=0;while(start<text.length){let end=Math.min(start+maxChars,text.length);if(end<text.length){const newline=text.lastIndexOf('\n',end);if(newline>start+Math.floor(maxChars*.65))end=newline+1;if(end<text.length&&end>start){const prev=text.charCodeAt(end-1),next=text.charCodeAt(end);if(prev>=0xD800&&prev<=0xDBFF&&next>=0xDC00&&next<=0xDFFF)end--;}}if(end<=start)end=Math.min(start+maxChars,text.length);chunks.push(text.slice(start,end));start=end;}return chunks;}
   async function encodeM3UForCloud(text){const originalBytes=new Blob([text]).size;if(!('CompressionStream'in window)||!('DecompressionStream'in window))return {payload:text,storageEncoding:'utf8',storedBytes:originalBytes,originalBytes};const stream=new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));const compressed=new Uint8Array(await new Response(stream).arrayBuffer());let binary='';for(let i=0;i<compressed.length;i+=32768)binary+=String.fromCharCode(...compressed.subarray(i,Math.min(i+32768,compressed.length)));const payload=btoa(binary);return {payload,storageEncoding:'gzip-base64',storedBytes:compressed.length,originalBytes};}
@@ -1080,7 +1176,7 @@ $('autoNextToggle').checked=!!playerSettings.autoNext;$('playbackTechSelect').va
   cloudPlaylistSlots=cloudPlaylistSlots.sort((a,b)=>Number(a.slot)-Number(b.slot)).slice(0,RZ_MAX_M3U_SLOTS);cloudPlaylistMeta=slotMeta(1)||cloudPlaylistSlots[0]||null;
   let initialState=savedState;
   if(!initialState){const legacyProfiles=normalizeProfiles(profilesData);if(legacyProfiles.length){const legacyState=await firebaseJson('profileData/'+legacyProfiles[0].id+'/state');if(legacyState&&typeof legacyState==='object'){initialState=Object.assign({},legacyState,{ownerProfileId:legacyProfiles[0].id});}}}
-  const chosen=showProfileGate(null,initialState);applyCloudState(chosen.state||{},chosen.profile.id);cloudLoaded=true;
+  const chosen=await showProfileGate(profilesData,initialState);applyCloudState(chosen.state||{},chosen.profile.id);cloudLoaded=true;
   $('autoNextToggle').checked=!!playerSettings.autoNext;$('video').volume=Math.max(0,Math.min(1,Number(playerSettings.volume)||.85));$('video').muted=!!playerSettings.muted;$('video').playbackRate=Number(playerSettings.speed)||1;$('playbackTechSelect').value=playerSettings.techMode||'auto';updatePlayerControls();renderCatalog();
   if(source&&source.m3uUrl)$('m3uUrl').value=source.m3uUrl;$('epgUrl').value=source&&source.epgUrl||'';if(source&&source.timezone)$('catchTimezone').value=source.timezone;renderCloudM3USlots();
   const loaded=await loadCloudPlaylistWithFallback(source||{});if(!loaded)cloudStatus('A felhőkapcsolat rendben, de egyik M3U-forrás sem tölthető be. Nyisd meg a fejlesztői panelt a listák teszteléséhez.','warn');
@@ -1088,7 +1184,7 @@ $('autoNextToggle').checked=!!playerSettings.autoNext;$('playbackTechSelect').va
 }
 function openDevPanel(){const modal=$('devPanelModal');if(!modal)return;const panel=$('sourcePanel');if(panel&&panel.parentElement!==$('devPanelContent')){$('devPanelContent').appendChild(panel);panel.classList.remove('hidden');}modal.classList.add('show');}
  function closeDevPanel(){$('devPanelModal')?.classList.remove('show');}
- $('closeDevPanel').addEventListener('click',closeDevPanel);$('devPanelModal').addEventListener('click',e=>{if(e.target===$('devPanelModal'))closeDevPanel();});$('saveFirebaseSource').addEventListener('click',saveFirebaseSource);
+ $('closeDevPanel').addEventListener('click',closeDevPanel);$('devPanelModal').addEventListener('click',e=>{if(e.target===$('devPanelModal'))closeDevPanel();});$('saveFirebaseSource').addEventListener('click',saveFirebaseSource);$('profileSwitchBtn').addEventListener('click',switchCurrentProfile);
  const devLogo=$('cinematicHeader')?.querySelector('.czLogo');if(devLogo){devLogo.setAttribute('title','RobZone · öt gyors kattintás a fejlesztői panelhez');devLogo.setAttribute('role','button');devLogo.setAttribute('tabindex','0');devLogo.addEventListener('click',()=>{devLogoClicks++;if(devLogoResetTimer)clearTimeout(devLogoResetTimer);devLogoResetTimer=setTimeout(()=>{devLogoClicks=0;},1800);if(devLogoClicks>=5){devLogoClicks=0;clearTimeout(devLogoResetTimer);openDevPanel();}});devLogo.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();devLogo.click();}});}
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&cloudLoaded){saveCloudStateNow();if(currentViewingActivity)saveViewingActivity(currentViewingActivity);updateCurrentProfileOnline();}});
  window.addEventListener('pagehide',()=>{if(currentViewingActivity)finishViewingActivity('Alkalmazás bezárása');if(cloudLoaded){saveCloudStateNow();updateCurrentProfileOnline();}});
