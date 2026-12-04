@@ -698,39 +698,7 @@ function showProfileGate(_initialProfiles,legacyState=null){
  profileRecords=[];profileGateBusy=false;
  audioAccessToken='';audioAuthPromise=Promise.resolve(false);oracleAudioReady=false;
  currentViewingActivity=null;pendingViewingInfo=null;
- const gate=$('rzProfileGate');if(gate)gate.classList.add('hidden');
- const switchButton=$('profileSwitchBtn');if(switchButton){switchButton.hidden=true;switchButton.setAttribute('aria-hidden','true');}
  return {profile:currentProfile,state:legacyState||null,isNew:false};
-}
-
-async function switchCurrentProfile()
- profileRecords=normalizeProfiles(initialProfiles);profileGateBusy=false;const gate=$('rzProfileGate');gate.classList.remove('hidden');initProfileGateLogo();$('rzProfileName').value='';$('rzProfilePin').value='';$('rzProfileSubmit').disabled=false;
- const count=$('rzProfileCount');if(count)count.textContent=profileRecords.length+' / '+RZ_MAX_PROFILES+' profil használatban';
- setProfileGateStatus('A profiladatok külön-külön, saját felhőútvonalon tárolódnak.');
- return new Promise(resolve=>{
-  const form=$('rzProfileForm');const submit=$('rzProfileSubmit');
-  const handler=async e=>{e.preventDefault();if(profileGateBusy)return;const name=String($('rzProfileName').value||'').trim().replace(/\s+/g,' ').slice(0,24),pin=String($('rzProfilePin').value||'');if(name.length<2){setProfileGateStatus('A név legalább 2 karakter legyen.','bad');return;}if(!/^\d{4}$/.test(pin)){setProfileGateStatus('Pontosan 4 számjegyű PIN-kódot adj meg.','bad');return;}profileGateBusy=true;submit.disabled=true;setProfileGateStatus('Profil ellenőrzése a felhőben…');
-   try{
-    const key=profileNameKey(name);let latest=normalizeProfiles(await firebaseJsonRetry('profiles'));profileRecords=latest;let profile=latest.find(p=>profileNameKey(p.name)===key),isNew=false;
-    if(!profile){
-     const salt=randomHex(16),candidate={id:randomHex(16),name,pinSalt:salt,pinHash:await profilePinHash(pin,salt,150000),pinIterations:150000,createdAt:new Date().toISOString(),lastOnlineAt:new Date().toISOString(),version:1};
-     const reservation=await mutateProfileRegistry(records=>{const concurrent=records.find(p=>profileNameKey(p.name)===key);if(concurrent)return {noWrite:true,result:{existing:concurrent}};if(records.length>=RZ_MAX_PROFILES)throw new Error('Elérted a legfeljebb '+RZ_MAX_PROFILES+' létrehozható profil korlátját. Válassz meglévő profilt, vagy kérd a fejlesztői profilkezelőtől egy régi profil törlését.');return {records:[...records,candidate],result:{created:candidate}};});
-     if(reservation&&reservation.existing){profile=reservation.existing;const check=await profilePinHash(pin,profile.pinSalt,profile.pinIterations);if(check!==profile.pinHash)throw new Error('Ez a profilnév már foglalt, és a megadott PIN-kód nem megfelelő.');}
-     else{profile=reservation.created;isNew=true;}
-    }else{const check=await profilePinHash(pin,profile.pinSalt,profile.pinIterations);if(check!==profile.pinHash){setProfileGateStatus('A névhez tartozó PIN-kód nem megfelelő.','bad');$('rzProfilePin').value='';profileGateBusy=false;submit.disabled=false;return;}}
-    const onlineAt=new Date().toISOString();
-    profile=await mutateProfileRegistry(records=>{const idx=records.findIndex(p=>p.id===profile.id);if(idx<0)throw new Error('A profil időközben törlődött. Frissítsd az oldalt.');const next=records.slice();const updated=Object.assign({},next[idx],{lastOnlineAt:onlineAt,lastProfileUpdate:onlineAt});next[idx]=updated;return {records:next,result:updated};});
-    currentProfile=profile;
-    audioAuthPromise=initializeOracleAudioForProfile(profile,pin);
-    let profileState=await firebaseJson('profileData/'+profile.id+'/state');
-    if(!profileState&&isNew&&profileRecords.length===1&&legacyState&&typeof legacyState==='object'){profileState=Object.assign({},legacyState,{ownerProfileId:profile.id});await firebaseJsonRetry('profileData/'+profile.id+'/state','PUT',profileState);}
-    currentViewingActivity=null;pendingViewingInfo=null;
-    const switchBtn=$('profileSwitchBtn');if(switchBtn){switchBtn.textContent='👤 '+profile.name;switchBtn.title='Aktív profil: '+profile.name+' · kattints a profilváltáshoz';}
-    gate.classList.add('hidden');$('rzProfilePin').value='';profileGateBusy=false;submit.disabled=false;resolve({profile,state:profileState||null,isNew});
-   }catch(err){setProfileGateStatus('Profilhiba: '+err.message,'bad');profileGateBusy=false;submit.disabled=false;}
-  };
-  form.onsubmit=handler;
- });
 }
 
 async function switchCurrentProfile(){
