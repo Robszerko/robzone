@@ -779,7 +779,7 @@ async function switchCurrentProfile(){
   $('autoNextToggle').checked=!!playerSettings.autoNext;$('video').volume=Math.max(0,Math.min(1,Number(playerSettings.volume)||.85));$('video').muted=!!playerSettings.muted;$('video').playbackRate=Number(playerSettings.speed)||1;$('playbackTechSelect').value=playerSettings.techMode||'auto';updatePlayerControls();
  }catch(e){cloudLoaded=true;setPlayerStatus('Profilváltási hiba: '+e.message,'warn');}
 }
-async async function updateCurrentProfileOnline(){
+async function updateCurrentProfileOnline(){
  if(!currentProfile||!cloudLoaded||!profilePathSafe(currentProfile.id))return;
  const id=currentProfile.id,onlineAt=new Date().toISOString();
  try{
@@ -793,7 +793,7 @@ async async function updateCurrentProfileOnline(){
 }
 
 function activityEventPath(profileId,eventId){if(!profilePathSafe(profileId)||!/^[a-f0-9]{32}$/.test(String(eventId||'')))throw new Error('Hibás megtekintési napló azonosító.');return 'profileActivity/'+profileId+'/'+eventId;}
-async async function saveViewingActivity(record){
+async function saveViewingActivity(record){
  if(!record||!currentProfile)return;
  try{await firebaseJson(activityEventPath(record.profileId,record.id),'PUT',record);}
  catch(e){setPlayerStatus('Megtekintési napló mentése nem sikerült: '+e.message,'warn');}
