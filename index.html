@@ -412,7 +412,7 @@ let returnCatalogView='home';
 let heroRotationItems=[],heroRotationIndex=0,heroRotationTimer=null;
 let catalogContinueHidden=[];
 let currentProfile=null,profileRecords=[],currentViewingActivity=null,pendingViewingInfo=null,activityLastSavedAt=0,activityLastVideoTime=0,profileGateBusy=false;
-const RZ_MAX_PROFILES=10;
+const RZ_MAX_PROFILES=10,RZ_PROFILE_PIN_ITERATIONS=100000;
 const RZ_AUDIO_GATEWAY='https://robzone-audio-compat.tkpflix.workers.dev';
 let audioAccessToken='',audioAuthPromise=Promise.resolve(false),oracleAudioReady=false,activeOracleAudioSession=null,oracleAudioTracks=[];
 
@@ -668,7 +668,7 @@ async function mutateProfileRegistry(mutator){
  throw new Error('A profil-lista többször módosult közben. Próbáld újra a műveletet.');
 }
 function profileNameKey(name){return normalizeChannelKey(String(name||'').trim());}
-async function profilePinHash(pin,salt,iterations=150000){if(!crypto?.subtle||!window.TextEncoder)throw new Error('A böngésző biztonságos PIN-kód titkosítást nem támogat. Friss Chrome/Edge használata javasolt.');const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pin)),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(String(salt)),iterations:Number(iterations)||150000,hash:'SHA-256'},material,256);return Array.from(new Uint8Array(bits),x=>x.toString(16).padStart(2,'0')).join('');}
+async function profilePinHash(pin,salt,iterations=RZ_PROFILE_PIN_ITERATIONS){if(!crypto?.subtle||!window.TextEncoder)throw new Error('A böngésző biztonságos PIN-kód titkosítást nem támogat. Friss Chrome/Edge használata javasolt.');const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pin)),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(String(salt)),iterations:Number(iterations)||RZ_PROFILE_PIN_ITERATIONS,hash:'SHA-256'},material,256);return Array.from(new Uint8Array(bits),x=>x.toString(16).padStart(2,'0')).join('');}
 function setProfileGateStatus(message,kind=''){const el=$('rzProfileStatus');if(el){el.textContent=message;el.className=kind;}}
 function initProfileGateLogo(){const target=$('rzGateLogo'),source=$('cinematicHeader')?.querySelector('.czLogo img');if(target&&source&&!target.firstChild){const img=source.cloneNode(true);img.removeAttribute('id');img.alt='RobZone';target.appendChild(img);}}
 async function initializeOracleAudioForProfile(profile,pin){
@@ -732,7 +732,7 @@ function showProfileGate(initialProfiles,legacyState=null){
     const key=profileNameKey(name);let latest=normalizeProfiles(await firebaseJsonRetry('profiles'));profileRecords=latest;
     let profile=latest.find(p=>profileNameKey(p.name)===key),isNew=false;
     if(!profile){
-     const salt=randomHex(16),candidate={id:randomHex(16),name,pinSalt:salt,pinHash:await profilePinHash(pin,salt,150000),pinIterations:150000,createdAt:new Date().toISOString(),lastOnlineAt:new Date().toISOString(),version:1};
+     const salt=randomHex(16),candidate={id:randomHex(16),name,pinSalt:salt,pinHash:await profilePinHash(pin,salt,RZ_PROFILE_PIN_ITERATIONS),pinIterations:RZ_PROFILE_PIN_ITERATIONS,createdAt:new Date().toISOString(),lastOnlineAt:new Date().toISOString(),version:1};
      const reservation=await mutateProfileRegistry(records=>{
       const concurrent=records.find(p=>profileNameKey(p.name)===key);
       if(concurrent)return {noWrite:true,result:{existing:concurrent}};
@@ -745,8 +745,24 @@ function showProfileGate(initialProfiles,legacyState=null){
       if(check!==profile.pinHash)throw new Error('Ez a profilnév már foglalt, és a megadott PIN-kód nem megfelelő.');
      }else{profile=reservation.created;isNew=true;}
     }else{
-     const check=await profilePinHash(pin,profile.pinSalt,profile.pinIterations);
+     const check=await profilePinHash(pin,profile.pinSalt,Number(profile.pinIterations)||150000);
      if(check!==profile.pinHash){setProfileGateStatus('A névhez tartozó PIN-kód nem megfelelő.','bad');$('rzProfilePin').value='';profileGateBusy=false;submit.disabled=false;return;}
+    }
+    if((Number(profile.pinIterations)||150000)>RZ_PROFILE_PIN_ITERATIONS){
+     setProfileGateStatus('A profil PIN-védelmének frissítése a felhőhöz…');
+     const oldHash=profile.pinHash,oldSalt=profile.pinSalt,oldIterations=Number(profile.pinIterations)||150000;
+     const migratedHash=await profilePinHash(pin,oldSalt,RZ_PROFILE_PIN_ITERATIONS);
+     profile=await mutateProfileRegistry(async records=>{
+      const idx=records.findIndex(p=>p.id===profile.id);if(idx<0)throw new Error('A profil időközben törlődött.');
+      const latest=records[idx];
+      if(latest.pinHash!==oldHash||latest.pinSalt!==oldSalt||Number(latest.pinIterations||150000)!==oldIterations){
+       const latestCheck=await profilePinHash(pin,latest.pinSalt,Number(latest.pinIterations)||150000);
+       if(latestCheck!==latest.pinHash)throw new Error('A profil PIN-kódja közben megváltozott. Lépj be újra.');
+       return {noWrite:true,result:latest};
+      }
+      const next=records.slice(),updated=Object.assign({},latest,{pinHash:migratedHash,pinIterations:RZ_PROFILE_PIN_ITERATIONS,pinHashUpdatedAt:new Date().toISOString()});next[idx]=updated;
+      return {records:next,result:updated};
+     });
     }
     const onlineAt=new Date().toISOString();
     profile=await mutateProfileRegistry(records=>{
