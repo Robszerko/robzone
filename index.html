@@ -987,9 +987,9 @@ function refreshAllAudioTracks(){if(state.player&&Array.isArray(state.player.aud
 function selectAudioTrack(index){const i=Number(index),v=$('video');if(!Number.isInteger(i)||i<0)return;if(state.player&&Array.isArray(state.player.audioTracks)){state.player.audioTrack=i;return;}const tracks=v.audioTracks;if(tracks&&i<tracks.length){for(let n=0;n<tracks.length;n++)tracks[n].enabled=n===i;setPlayerStatus('A kiválasztott hangsáv: '+$('audioTrackSelect').options[i].textContent,'ok');}}
 
 
-async function resolveRobZoneMediaUrl(originalUrl,mode){
+async function resolveRobZoneMediaUrl(originalUrl,mode,forceProxy=false){
  const target=new URL(String(originalUrl||""),location.href);
- if(target.protocol!=="http:")return {url:target.href,kind:"direct",proxied:false};
+ if(target.protocol!=="http:"&&!(forceProxy&&target.protocol==="https:"))return {url:target.href,kind:"direct",proxied:false};
  if(!audioAccessToken){
   await Promise.race([audioAuthPromise,new Promise(resolve=>setTimeout(resolve,8000))]);
  }
@@ -1001,6 +1001,7 @@ async function resolveRobZoneMediaUrl(originalUrl,mode){
   hls:["m3u8"],ts:["ts","mp2t"],mp4:["mp4","m4v","mov"],webm:["webm"],dash:["mpd"]
  };
  let kind=Object.keys(known).find(k=>known[k].includes(rawExt))||"";
+ let resolvedContentType="";
  if(!kind&&["hls","m3u8"].includes(queryType))kind="hls";
  if(!kind&&["ts","mpegts","mpeg-ts"].includes(queryType))kind="ts";
  if(!kind&&["mp4","m4v"].includes(queryType))kind="mp4";
@@ -1018,17 +1019,17 @@ async function resolveRobZoneMediaUrl(originalUrl,mode){
    if(e&&e.name==="AbortError")throw new Error("A szolgáltatói adatfolyam formátumának vizsgálata 12 másodperc után időtúllépés miatt megszakadt.");
    throw new Error("A szolgáltatói adatfolyam vizsgálata nem sikerült: "+(e.message||e));
   }finally{clearTimeout(timer);}
-  if(!response.ok||data.ok!==true)throw new Error(data.error||("A szolgáltatói adatfolyam nem érhető el (HTTP "+response.status+")."));
-  kind=String(data.kind||"");
+  if(!response.ok||data.ok!==true)throw new Error(data.error||("A szolgáltatói adatfolyam nem érhető el (HTTP "+(data.status||response.status)+")."));
+  kind=String(data.kind||"");resolvedContentType=String(data.contentType||"");
  }
  if(kind==="dash")throw new Error("A szolgáltató MPEG-DASH (.mpd) adatfolyamot adott. Ez a lejátszó jelenlegi változatában nem támogatott.");
  const isLive=mode==="Élő adás"||/\/live\//i.test(path);
  const category=isLive?"live":(/\/series\//i.test(path)||mode==="Sorozatepizód"?"series":/\/movie(s)?\//i.test(path)||mode==="Film"?"movie":"media");
- const ext={hls:"m3u8",ts:"ts",mp4:"mp4",webm:"webm",file:rawExt||"bin"}[kind]||rawExt||"bin";
+ const ext=kind==="file"?(rawExt&&!["php","asp","aspx"].includes(rawExt)?rawExt:(isLive?"ts":"mp4")):({hls:"m3u8",ts:"ts",mp4:"mp4",webm:"webm"}[kind]||rawExt||"bin");
  const relayUrl=new URL("/media/"+category+"/robzone-stream."+ext,RZ_AUDIO_GATEWAY);
  relayUrl.searchParams.set("url",target.href);
  relayUrl.searchParams.set("t",audioAccessToken);
- return {url:relayUrl.href,kind,proxied:true,contentType:""};
+ return {url:relayUrl.href,kind,proxied:true,contentType:resolvedContentType};
 }
 async function playStream(url,title,mode,context={}){
   const originalStreamUrl=url;
@@ -1045,11 +1046,11 @@ async function playStream(url,title,mode,context={}){
   setPlayerStatus('Adatfolyam előkészítése…');showPlayerStartOverlay('Betöltés…');updatePlayerControls();const v=$('video');
   try{
     const techChoice=playerSettings.techMode||'auto';
-    const requiresHttpsRelay=location.protocol==='https:'&&/^http:\/\//i.test(String(originalStreamUrl||''));
+    const requiresHttpsRelay=location.protocol==='https:'&&(/^http:\/\//i.test(String(originalStreamUrl||''))||!!context.__forceSecureRelay);
     let secureRelayInfo=null;
     if(requiresHttpsRelay){
       setPlayerStatus('Biztonságos HTTPS-videóközvetítő előkészítése…','warn');
-      secureRelayInfo=await resolveRobZoneMediaUrl(originalStreamUrl,mode);
+      secureRelayInfo=await resolveRobZoneMediaUrl(originalStreamUrl,mode,!!context.__forceSecureRelay);
       if(token!==state.playToken)return;
       url=secureRelayInfo.url;state.playbackUrl=url;
       context=Object.assign({},context,{__secureRelayActive:true,__relayKind:secureRelayInfo.kind});
@@ -1140,7 +1141,27 @@ document.addEventListener('click',e=>{const wrap=$('catalogSearchSuggestions')?.
 $('detailClose').addEventListener('click',closeCatalogDetail);$('catalogDetailModal').addEventListener('click',e=>{if(e.target===$('catalogDetailModal'))closeCatalogDetail();});
 $('detailFavorite').addEventListener('click',()=>{if(catalogDetailItem)toggleCatalogFav(catalogDetailItem);});$('detailWatched').addEventListener('click',()=>{if(!catalogDetailItem)return;const key=catalogDetailItem.type==='series'?catalogDetailItem.key:(catalogDetailItem._catalogKey||mediaKey(catalogDetailItem,'movie'));if(catalogDetailItem.type==='series'){const allDone=isItemWatched(catalogDetailItem);catalogDetailItem.episodes.forEach(ch=>{const k=episodeMediaKey(ch);if(allDone){delete catalogWatched[k];delete catalogProgress[k];}else catalogWatched[k]={watched:true,at:Date.now()};});queueCloudSave();renderCatalog();openCatalogDetail(catalogDetailItem);}else toggleWatched(key);});
 $('detailPlay').addEventListener('click',()=>{if(!catalogDetailItem)return;if(catalogDetailItem.type==='series'){const ch=catalogDetailItem.episodes.find(ep=>!isChannelWatched(ep))||catalogDetailItem.episodes[0];if(ch)playCatalogChannel(ch,'series',catalogDetailItem);}else playCatalogChannel(catalogDetailItem,'movie');});
- function schedulePlaybackBackup(reason,delayMs=RZ_FAILOVER_WAIT_MS){if(!cloudLoaded||!cloudPlaylistSlots.length||!state.lastStreamRequest||state.lastStreamRequest.fallbackTried)return;if(playbackFailTimer)clearTimeout(playbackFailTimer);playbackFailReason=reason||'lejátszási hiba';const token=state.playToken;playbackFailTimer=setTimeout(()=>{playbackFailTimer=null;if(token!==state.playToken||!state.lastStreamRequest||state.lastStreamRequest.fallbackTried)return;const v=$('video');if(v&&!v.error&&v.readyState>=2&&!v.paused)return;tryBackupPlaylistStream(token).catch(e=>setPlayerStatus('A tartaléklisták próbája nem sikerült: '+e.message,'warn'));},delayMs);}
+ function schedulePlaybackBackup(reason,delayMs=RZ_FAILOVER_WAIT_MS){
+ if(!cloudLoaded||!cloudPlaylistSlots.length||!state.lastStreamRequest||state.lastStreamRequest.fallbackTried)return;
+ if(playbackFailTimer)clearTimeout(playbackFailTimer);
+ playbackFailReason=reason||'lejátszási hiba';
+ const token=state.playToken;
+ playbackFailTimer=setTimeout(()=>{
+  playbackFailTimer=null;
+  if(token!==state.playToken||!state.lastStreamRequest||state.lastStreamRequest.fallbackTried)return;
+  const v=$('video');
+  if(v&&!v.error&&v.readyState>=2&&!v.paused)return;
+  const info=state.lastStreamRequest,sourceUrl=String(info.url||'');
+  if(sourceUrl.startsWith('https:')&&!info.context.__secureRelayActive&&!info.context.__secureRelayRetry){
+   setPlayerStatus('A közvetlen HTTPS-adatfolyam nem indul. Biztonságos közvetített lejátszást próbálok…','warn');
+   const retryContext=Object.assign({},info.context,{__forceSecureRelay:true,__secureRelayRetry:true,__noOracle:true,__techRetry:true});
+   playStream(sourceUrl,info.title,info.mode,retryContext).catch(e=>setPlayerStatus('A közvetített újrapróbálás sikertelen: '+e.message,'warn'));
+   return;
+  }
+  tryBackupPlaylistStream(token).catch(e=>setPlayerStatus('A tartaléklisták próbája nem sikerült: '+e.message,'warn'));
+ },delayMs);
+}
+
   function findMatchingBackupChannel(channels,base,mode){if(!base)return null;const isSeries=mode==='Sorozat'||base.streamType==='series';if(isSeries){const wanted=seriesIdentity(base);return channels.find(ch=>{const got=seriesIdentity(ch);return got.key===wanted.key&&got.season===wanted.season&&got.episode===wanted.episode;})||null;}const wanted=normalizeChannelKey(base.displayName||base.name||'');return channels.find(ch=>normalizeChannelKey(ch.displayName||ch.name||'')===wanted)||channels.find(ch=>{const got=normalizeChannelKey(ch.displayName||ch.name||'');return wanted.length>6&&(got.startsWith(wanted)||wanted.startsWith(got));})||null;}
   async function tryBackupPlaylistStream(token){const info=state.lastStreamRequest;if(!info||info.token!==token||info.fallbackTried||!cloudPlaylistSlots.length)return;const tried=Array.isArray(info.context.__backupTriedSlots)?info.context.__backupTriedSlots:[];const original=info.context.channel||state.channels.find(ch=>ch.url===info.url)||null;const currentSlot=Number(cloudSourceConfig&&cloudSourceConfig.sourceType==='slots'?cloudSourceConfig.activeSlot:0);const candidates=cloudPlaylistSlots.filter(m=>Number(m.slot)!==currentSlot&&!tried.includes(Number(m.slot))).sort((a,b)=>Number(a.slot)-Number(b.slot));if(!candidates.length){info.fallbackTried=true;setPlayerStatus('A lejátszás hibára futott; nincs több használható tartalék M3U-lista.','bad');return;}setPlayerStatus('A '+playbackFailReason+' miatt tartalékforrást keresek…','warn');
     for(let i=0;i<candidates.length;i++){const meta=candidates[i];try{setPlayerStatus('Tartalék M3U '+meta.slot+'. lista ellenőrzése…','warn');const text=await readCloudM3UText(meta);const parsed=await parseM3UInWorker(text);const match=findMatchingBackupChannel(parsed.channels,original,info.mode);if(match&&match.url&&match.url!==info.url){setPlayerStatus('A műsor a(z) '+meta.slot+'. tartaléklistán is megvan. Átváltás…','ok');const triedNext=tried.concat(Number(meta.slot));const nextContext=Object.assign({},info.context,{channel:match,__backupAttempt:true,__backupTriedSlots:triedNext,mediaKey:state.currentMediaKey||info.context.mediaKey});await playStream(match.url,info.title,info.mode,nextContext);return;} }catch(e){setPlayerStatus('A(z) '+meta.slot+'. tartaléklista nem használható: '+e.message,'warn');}if(i<candidates.length-1)await delay(RZ_PLAYLIST_FAILOVER_GAP_MS);}
