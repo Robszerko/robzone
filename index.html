@@ -1142,13 +1142,17 @@ $('detailClose').addEventListener('click',closeCatalogDetail);$('catalogDetailMo
 $('detailFavorite').addEventListener('click',()=>{if(catalogDetailItem)toggleCatalogFav(catalogDetailItem);});$('detailWatched').addEventListener('click',()=>{if(!catalogDetailItem)return;const key=catalogDetailItem.type==='series'?catalogDetailItem.key:(catalogDetailItem._catalogKey||mediaKey(catalogDetailItem,'movie'));if(catalogDetailItem.type==='series'){const allDone=isItemWatched(catalogDetailItem);catalogDetailItem.episodes.forEach(ch=>{const k=episodeMediaKey(ch);if(allDone){delete catalogWatched[k];delete catalogProgress[k];}else catalogWatched[k]={watched:true,at:Date.now()};});queueCloudSave();renderCatalog();openCatalogDetail(catalogDetailItem);}else toggleWatched(key);});
 $('detailPlay').addEventListener('click',()=>{if(!catalogDetailItem)return;if(catalogDetailItem.type==='series'){const ch=catalogDetailItem.episodes.find(ep=>!isChannelWatched(ep))||catalogDetailItem.episodes[0];if(ch)playCatalogChannel(ch,'series',catalogDetailItem);}else playCatalogChannel(catalogDetailItem,'movie');});
  function schedulePlaybackBackup(reason,delayMs=RZ_FAILOVER_WAIT_MS){
- if(!cloudLoaded||!cloudPlaylistSlots.length||!state.lastStreamRequest||state.lastStreamRequest.fallbackTried)return;
+ if(!state.lastStreamRequest)return;
+ const scheduled=state.lastStreamRequest;
+ const secureRetryPossible=String(scheduled.url||'').startsWith('https:')&&!scheduled.context.__secureRelayActive&&!scheduled.context.__secureRelayRetry;
+ const playlistFallbackPossible=cloudLoaded&&cloudPlaylistSlots.length&&!scheduled.fallbackTried;
+ if(!secureRetryPossible&&!playlistFallbackPossible)return;
  if(playbackFailTimer)clearTimeout(playbackFailTimer);
  playbackFailReason=reason||'lejátszási hiba';
  const token=state.playToken;
  playbackFailTimer=setTimeout(()=>{
   playbackFailTimer=null;
-  if(token!==state.playToken||!state.lastStreamRequest||state.lastStreamRequest.fallbackTried)return;
+  if(token!==state.playToken||!state.lastStreamRequest)return;
   const v=$('video');
   if(v&&!v.error&&v.readyState>=2&&!v.paused)return;
   const info=state.lastStreamRequest,sourceUrl=String(info.url||'');
@@ -1156,6 +1160,10 @@ $('detailPlay').addEventListener('click',()=>{if(!catalogDetailItem)return;if(ca
    setPlayerStatus('A közvetlen HTTPS-adatfolyam nem indul. Biztonságos közvetített lejátszást próbálok…','warn');
    const retryContext=Object.assign({},info.context,{__forceSecureRelay:true,__secureRelayRetry:true,__noOracle:true,__techRetry:true});
    playStream(sourceUrl,info.title,info.mode,retryContext).catch(e=>setPlayerStatus('A közvetített újrapróbálás sikertelen: '+e.message,'warn'));
+   return;
+  }
+  if(info.fallbackTried||!cloudLoaded||!cloudPlaylistSlots.length){
+   setPlayerStatus('Az adatfolyam nem indult el, és nincs beállított tartalék M3U-lista. Ellenőrizd a szolgáltatói streamet.','bad');
    return;
   }
   tryBackupPlaylistStream(token).catch(e=>setPlayerStatus('A tartaléklisták próbája nem sikerült: '+e.message,'warn'));
