@@ -986,6 +986,50 @@ function refreshNativeAudioTracks(){const select=$('audioTrackSelect'),v=$('vide
 function refreshAllAudioTracks(){if(state.player&&Array.isArray(state.player.audioTracks))refreshHlsAudioTracks();else refreshNativeAudioTracks();}
 function selectAudioTrack(index){const i=Number(index),v=$('video');if(!Number.isInteger(i)||i<0)return;if(state.player&&Array.isArray(state.player.audioTracks)){state.player.audioTrack=i;return;}const tracks=v.audioTracks;if(tracks&&i<tracks.length){for(let n=0;n<tracks.length;n++)tracks[n].enabled=n===i;setPlayerStatus('A kiválasztott hangsáv: '+$('audioTrackSelect').options[i].textContent,'ok');}}
 
+
+async function resolveRobZoneMediaUrl(originalUrl,mode){
+ const target=new URL(String(originalUrl||""),location.href);
+ if(target.protocol!=="http:")return {url:target.href,kind:"direct",proxied:false};
+ if(!audioAccessToken){
+  await Promise.race([audioAuthPromise,new Promise(resolve=>setTimeout(resolve,8000))]);
+ }
+ if(!audioAccessToken)throw new Error("A biztonságos videóközvetítő hitelesítése nem sikerült. Frissítsd az oldalt, majd lépj be újra a profilodba.");
+ const path=target.pathname.toLowerCase();
+ const rawExt=(path.match(/\.([a-z0-9]+)$/i)||[])[1]||"";
+ const queryType=String(target.searchParams.get("output")||target.searchParams.get("format")||target.searchParams.get("container")||"").toLowerCase();
+ const known={
+  hls:["m3u8"],ts:["ts","mp2t"],mp4:["mp4","m4v","mov"],webm:["webm"],dash:["mpd"]
+ };
+ let kind=Object.keys(known).find(k=>known[k].includes(rawExt))||"";
+ if(!kind&&["hls","m3u8"].includes(queryType))kind="hls";
+ if(!kind&&["ts","mpegts","mpeg-ts"].includes(queryType))kind="ts";
+ if(!kind&&["mp4","m4v"].includes(queryType))kind="mp4";
+ if(!kind){
+  const resolveUrl=new URL("/resolve",RZ_AUDIO_GATEWAY);
+  resolveUrl.searchParams.set("url",target.href);
+  resolveUrl.searchParams.set("t",audioAccessToken);
+  resolveUrl.searchParams.set("mode",mode==="Élő adás"?"live":"vod");
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+  let response,data={};
+  try{
+   response=await fetch(resolveUrl.href,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",signal:controller.signal});
+   data=await response.json().catch(()=>({}));
+  }catch(e){
+   if(e&&e.name==="AbortError")throw new Error("A szolgáltatói adatfolyam formátumának vizsgálata 12 másodperc után időtúllépés miatt megszakadt.");
+   throw new Error("A szolgáltatói adatfolyam vizsgálata nem sikerült: "+(e.message||e));
+  }finally{clearTimeout(timer);}
+  if(!response.ok||data.ok!==true)throw new Error(data.error||("A szolgáltatói adatfolyam nem érhető el (HTTP "+response.status+")."));
+  kind=String(data.kind||"");
+ }
+ if(kind==="dash")throw new Error("A szolgáltató MPEG-DASH (.mpd) adatfolyamot adott. Ez a lejátszó jelenlegi változatában nem támogatott.");
+ const isLive=mode==="Élő adás"||/\/live\//i.test(path);
+ const category=isLive?"live":(/\/series\//i.test(path)||mode==="Sorozatepizód"?"series":/\/movie(s)?\//i.test(path)||mode==="Film"?"movie":"media");
+ const ext={hls:"m3u8",ts:"ts",mp4:"mp4",webm:"webm",file:rawExt||"bin"}[kind]||rawExt||"bin";
+ const relayUrl=new URL("/media/"+category+"/robzone-stream."+ext,RZ_AUDIO_GATEWAY);
+ relayUrl.searchParams.set("url",target.href);
+ relayUrl.searchParams.set("t",audioAccessToken);
+ return {url:relayUrl.href,kind,proxied:true,contentType:""};
+}
 async function playStream(url,title,mode,context={}){
   const originalStreamUrl=url;
   if(playbackFailTimer){clearTimeout(playbackFailTimer);playbackFailTimer=null;}
@@ -1001,9 +1045,19 @@ async function playStream(url,title,mode,context={}){
   setPlayerStatus('Adatfolyam előkészítése…');showPlayerStartOverlay('Betöltés…');updatePlayerControls();const v=$('video');
   try{
     const techChoice=playerSettings.techMode||'auto';
-    if(!context.__noOracle&&(techChoice==='oracleaac'||(techChoice==='auto'&&oracleAudioReady))){
+    const requiresHttpsRelay=location.protocol==='https:'&&/^http:\/\//i.test(String(originalStreamUrl||''));
+    let secureRelayInfo=null;
+    if(requiresHttpsRelay){
+      setPlayerStatus('Biztonságos HTTPS-videóközvetítő előkészítése…','warn');
+      secureRelayInfo=await resolveRobZoneMediaUrl(originalStreamUrl,mode);
+      if(token!==state.playToken)return;
+      url=secureRelayInfo.url;state.playbackUrl=url;
+      context=Object.assign({},context,{__secureRelayActive:true,__relayKind:secureRelayInfo.kind});
+      state.lastStreamRequest.context=Object.assign({},state.lastStreamRequest.context,{__secureRelayActive:true,__relayKind:secureRelayInfo.kind});
+    }
+    if(!context.__noOracle&&(techChoice==='oracleaac'||(techChoice==='auto'&&oracleAudioReady&&!requiresHttpsRelay))){
       try{const oracle=await prepareOracleAudio(originalStreamUrl,title,mode,context,techChoice);if(token!==state.playToken)return;if(oracle&&!oracle.direct){url=oracle.url;state.playbackUrl=url;context=Object.assign({},context,{__oracleActive:true});state.lastStreamRequest.context=Object.assign({},state.lastStreamRequest.context,{__oracleActive:true});}else if(oracle&&oracle.direct){setPlayerStatus('A hangsáv kompatibilis ('+String(oracle.probe.audioCodec||'AAC').toUpperCase()+'); közvetlen lejátszás.','ok');}}
-      catch(oracleError){await stopOracleAudioSession();setPlayerStatus('Az Oracle hangátalakítás nem érhető el ('+oracleError.message+'). Közvetlen lejátszásra váltok.','warn');url=originalStreamUrl;state.playbackUrl=url;}
+      catch(oracleError){await stopOracleAudioSession();setPlayerStatus('Az Oracle hangátalakítás nem érhető el ('+oracleError.message+'). '+(secureRelayInfo?'A biztonságos közvetített adatfolyammal folytatom.':'Közvetlen lejátszásra váltok.'),'warn');url=secureRelayInfo?secureRelayInfo.url:originalStreamUrl;state.playbackUrl=url;}
     }
     const parsedUrl=new URL(url,location.href),path=parsedUrl.pathname.toLowerCase(),query=parsedUrl.search.toLowerCase();
     const ext=(path.match(/\.([a-z0-9]+)$/i)||[])[1]||'';
@@ -1011,7 +1065,7 @@ async function playStream(url,title,mode,context={}){
     const likelyHls=ext==='m3u8'||/\.m3u8(?:$|[?&#])/i.test(url)||/(?:format|type|output)=(?:hls|m3u8)(?:&|$)/i.test(query)||['hls','m3u8'].includes(outputFormat);
     const likelyTs=ext==='ts'||/\.mp2t/i.test(url)||/(?:output|format|container)=(?:ts|mpegts|mpeg-ts)(?:&|$)/i.test(query)||['ts','mpegts','mpeg-ts'].includes(outputFormat)||(/\/live\//i.test(path)&&!['mp4','m4v','webm','mkv'].includes(ext));
     const xtreamVodPath=/\/(?:movie|movies|series)\//i.test(path);
-    const effectiveTechChoice=playerSettings.techMode||'auto';const forceNative=effectiveTechChoice==='native',forceHls=effectiveTechChoice==='hlsjs',forceTs=effectiveTechChoice==='mpegts';const adaptiveUnknown=!likelyHls&&!likelyTs&&!xtreamVodPath&&(!ext||ext==='php'||ext==='asp'||ext==='aspx')&&mode!=='Élő adás';
+    const effectiveTechChoice=context.__secureRelayActive?'auto':playerSettings.techMode||'auto';const forceNative=effectiveTechChoice==='native',forceHls=effectiveTechChoice==='hlsjs',forceTs=effectiveTechChoice==='mpegts';const adaptiveUnknown=!likelyHls&&!likelyTs&&!xtreamVodPath&&(!ext||ext==='php'||ext==='asp'||ext==='aspx')&&mode!=='Élő adás';
     if(forceNative){v.src=url;v.load();attemptVideoPlay(token);}
     else if(forceTs){
       await loadScript('https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js');if(token!==state.playToken)return;if(!window.mpegts||!mpegts.isSupported())throw new Error('A böngésző nem támogatja az MPEG-TS MSE lejátszást. Válassz Automatikus vagy Natív módot.');state.player=mpegts.createPlayer({type:'mpegts',isLive:mode==='Élő adás',url},{enableWorker:true,lazyLoad:true,lazyLoadMaxDuration:20,stashInitialSize:128*1024});state.player.attachMediaElement(v);state.player.load();state.playerLib='mpegts.js';attemptVideoPlay(token);
